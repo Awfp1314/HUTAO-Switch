@@ -107,7 +107,7 @@ const createDirectorySettingsMock = (
 ) => ({
   appConfigDir: undefined,
   resolvedDirs: {
-    appConfig: "/home/mock/.cc-switch",
+    appConfig: "/home/mock/.hutao-switch",
     claude: "/default/claude",
     codex: "/default/codex",
     gemini: "/default/gemini",

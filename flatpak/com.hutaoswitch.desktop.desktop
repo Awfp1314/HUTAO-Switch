@@ -1,9 +1,9 @@
 [Desktop Entry]
 Type=Application
-Name=CC Switch
+Name=HUTAO Switch
 Comment=All-in-One Assistant for Claude Code, Codex & Gemini CLI
-Exec=cc-switch
-Icon=com.ccswitch.desktop
+Exec=hutao-switch
+Icon=com.hutaoswitch.desktop
 Terminal=false
 Categories=Utility;Development;
 StartupNotify=true
