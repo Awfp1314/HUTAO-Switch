@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "",
+        "title": "HUTAO Switch",
         "titleBarStyle": "Overlay",
         "width": 1000,
         "height": 650,
