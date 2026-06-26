@@ -4,99 +4,99 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 240 10% 3.9%;
-    --card: 0 0% 100%;
-    --card-foreground: 240 10% 3.9%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 240 10% 3.9%;
+    --background: 34 45% 96%;
+    --foreground: 18 30% 12%;
+    --card: 32 47% 98%;
+    --card-foreground: 18 30% 12%;
+    --popover: 32 47% 98%;
+    --popover-foreground: 18 30% 12%;
 
-    --primary: 210 100% 56%;
-    --primary-foreground: 0 0% 100%;
+    --primary: 354 57% 42%;
+    --primary-foreground: 38 65% 96%;
 
-    --secondary: 240 4.8% 95.9%;
-    --secondary-foreground: 240 5.9% 10%;
+    --secondary: 31 42% 90%;
+    --secondary-foreground: 18 30% 16%;
 
-    --muted: 240 4.8% 95.9%;
-    --muted-foreground: 240 3.8% 46.1%;
-    --accent: 240 4.8% 95.9%;
-    --accent-foreground: 240 5.9% 10%;
+    --muted: 31 34% 89%;
+    --muted-foreground: 19 17% 43%;
+    --accent: 42 66% 76%;
+    --accent-foreground: 18 38% 15%;
 
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
 
-    --border: 240 5.9% 90%;
-    --input: 240 5.9% 90%;
-    --ring: 210 100% 56%;
+    --border: 19 24% 78%;
+    --input: 19 24% 78%;
+    --ring: 354 57% 42%;
 
     --radius: 0.5rem;
   }
 
   .dark {
-    --background: 240 5% 12%;
-    --foreground: 0 0% 98%;
-    --card: 240 5% 16%;
-    --card-foreground: 0 0% 98%;
-    --popover: 240 5% 16%;
-    --popover-foreground: 0 0% 98%;
+    --background: 18 18% 10%;
+    --foreground: 36 56% 91%;
+    --card: 19 22% 14%;
+    --card-foreground: 36 56% 91%;
+    --popover: 19 22% 14%;
+    --popover-foreground: 36 56% 91%;
 
-    --primary: 210 100% 54%;
-    --primary-foreground: 0 0% 100%;
+    --primary: 356 63% 56%;
+    --primary-foreground: 36 66% 96%;
 
-    --secondary: 240 5% 18%;
-    --secondary-foreground: 0 0% 98%;
+    --secondary: 18 22% 18%;
+    --secondary-foreground: 36 50% 90%;
 
-    --muted: 240 5% 18%;
-    --muted-foreground: 240 5% 64.9%;
-    --accent: 240 5% 18%;
-    --accent-foreground: 0 0% 98%;
+    --muted: 18 18% 18%;
+    --muted-foreground: 28 17% 65%;
+    --accent: 38 64% 62%;
+    --accent-foreground: 18 31% 10%;
 
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 0 0% 98%;
 
-    --border: 240 5% 24%;
-    --input: 240 5% 24%;
-    --ring: 210 100% 54%;
+    --border: 16 26% 28%;
+    --input: 16 26% 28%;
+    --ring: 356 63% 56%;
   }
 }
 
 .glass {
-  background: rgba(255, 255, 255, 0.7);
+  background: hsl(32 47% 98% / 0.78);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  border: 1px solid rgba(0, 0, 0, 0.1);
+  border: 1px solid hsl(19 24% 72% / 0.55);
 }
 
 .dark .glass {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: hsl(18 24% 15% / 0.72);
+  border: 1px solid hsl(35 48% 67% / 0.14);
 }
 
 .glass-card {
-  background: rgba(255, 255, 255, 0.8);
+  background: hsl(32 47% 98% / 0.86);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(0, 0, 0, 0.1);
+  border: 1px solid hsl(19 24% 72% / 0.55);
 }
 
 .dark .glass-card {
   background: linear-gradient(
     145deg,
-    rgba(255, 255, 255, 0.05) 0%,
-    rgba(255, 255, 255, 0.01) 100%
+    hsl(18 24% 16% / 0.9) 0%,
+    hsl(16 26% 10% / 0.92) 100%
   );
-  border: 1px solid rgba(255, 255, 255, 0.05);
-  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+  border: 1px solid hsl(35 48% 67% / 0.12);
+  box-shadow: 0 8px 32px 0 hsl(0 0% 0% / 0.42);
 }
 
 .glass-card-active {
-  background: rgba(59, 130, 246, 0.08);
-  border: 1px solid rgba(59, 130, 246, 0.4);
+  background: hsl(354 57% 42% / 0.09);
+  border: 1px solid hsl(354 57% 42% / 0.46);
 }
 
 .dark .glass-card-active {
-  background: rgba(59, 130, 246, 0.12);
-  border: 1px solid rgba(59, 130, 246, 0.3);
+  background: hsl(356 63% 56% / 0.16);
+  border: 1px solid hsl(38 64% 62% / 0.38);
 }
 
 .glass-header {
@@ -150,7 +150,7 @@ html.dark {
 }
 
 *:focus-visible {
-  @apply outline-2 outline-blue-500 outline-offset-2;
+  @apply outline-2 outline-primary outline-offset-2;
 }
 
 @layer utilities {

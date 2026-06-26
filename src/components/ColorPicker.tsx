@@ -12,22 +12,22 @@ interface ColorPickerProps {
 }
 
 const DEFAULT_PRESETS = [
-  "#00A67E",
-  "#D4915D",
-  "#4285F4",
-  "#FF6A00",
-  "#00A4FF",
-  "#FF9900",
-  "#0078D4",
-  "#FF0000",
-  "#1E88E5",
-  "#6366F1",
-  "#0F62FE",
-  "#2932E1",
+  "#c9464f",
+  "#a9343f",
+  "#de6c6b",
+  "#edb95a",
+  "#c97826",
+  "#80675f",
+  "#5f2228",
+  "#3a191b",
+  "#f8bdb4",
+  "#f3eadf",
+  "#10b981",
+  "#ef4444",
 ];
 
 export const ColorPicker: React.FC<ColorPickerProps> = ({
-  value = "#4285F4",
+  value = "#c9464f",
   onValueChange,
   label,
   presets = DEFAULT_PRESETS,
@@ -70,7 +70,7 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({
           type="text"
           value={value}
           onChange={(e) => onValueChange(e.target.value)}
-          placeholder="#4285F4"
+          placeholder="#c9464f"
           className="flex-1 font-mono"
         />
       </div>

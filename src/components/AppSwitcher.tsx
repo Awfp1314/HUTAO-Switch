@@ -80,7 +80,7 @@ export function AppSwitcher({
             className={cn(
               "group inline-flex items-center px-3 h-8 rounded-md text-sm font-medium transition-all duration-200",
               isActive
-                ? "bg-background text-foreground shadow-sm"
+                ? "bg-background text-foreground shadow-sm ring-1 ring-accent/40"
                 : "text-muted-foreground hover:text-foreground hover:bg-background/50",
             )}
           >
@@ -95,7 +95,7 @@ export function AppSwitcher({
                   className={cn(
                     "absolute -bottom-0.5 -right-0.5 flex items-center justify-center rounded-[3px] border h-[11px] w-[11px]",
                     isActive
-                      ? "bg-background border-border text-foreground"
+                      ? "bg-background border-accent/60 text-foreground"
                       : "bg-muted border-background text-muted-foreground group-hover:bg-background group-hover:text-foreground",
                   )}
                   aria-hidden="true"
