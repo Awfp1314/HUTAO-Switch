@@ -565,6 +565,14 @@ fn denormalize_provider_models_for_read(config: &mut serde_json::Value) {
 pub const PROVIDER_SOURCE_FIELD: &str = "_cc_source";
 pub const PROVIDER_SOURCE_CUSTOM_LIST: &str = "custom_providers";
 pub const PROVIDER_SOURCE_DICT: &str = "providers_dict";
+pub const PROVIDER_SOURCE_MODEL_SECTION: &str = "model_section";
+
+pub fn is_read_only_provider_config(config: &serde_json::Value) -> bool {
+    matches!(
+        config.get(PROVIDER_SOURCE_FIELD).and_then(|v| v.as_str()),
+        Some(PROVIDER_SOURCE_DICT) | Some(PROVIDER_SOURCE_MODEL_SECTION)
+    )
+}
 
 /// Normalize a single entry from the v12+ `providers:` dict into the same
 /// JSON shape that `custom_providers:` list entries take, mirroring upstream
@@ -633,6 +641,53 @@ fn read_providers_dict_entries(config: &serde_yaml::Value) -> Vec<(String, serde
     out
 }
 
+fn read_model_section_provider(config: &serde_yaml::Value) -> Option<(String, serde_json::Value)> {
+    let model = config.get("model")?;
+    let provider = model
+        .get("provider")
+        .and_then(|v| v.as_str())
+        .map(str::trim)
+        .filter(|s| !s.is_empty())?;
+    let base_url = model
+        .get("base_url")
+        .and_then(|v| v.as_str())
+        .map(str::trim)
+        .filter(|s| !s.is_empty())?;
+
+    let name = provider
+        .strip_prefix("custom:")
+        .unwrap_or(provider)
+        .trim()
+        .to_string();
+    if name.is_empty() {
+        return None;
+    }
+
+    let default_model = model
+        .get("default")
+        .and_then(|v| v.as_str())
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
+
+    let mut entry = serde_json::Map::new();
+    entry.insert("name".to_string(), serde_json::json!(name.clone()));
+    entry.insert("base_url".to_string(), serde_json::json!(base_url));
+    entry.insert("provider_key".to_string(), serde_json::json!(provider));
+    entry.insert(
+        PROVIDER_SOURCE_FIELD.to_string(),
+        serde_json::json!(PROVIDER_SOURCE_MODEL_SECTION),
+    );
+    if let Some(model_id) = default_model {
+        entry.insert("model".to_string(), serde_json::json!(model_id));
+        entry.insert(
+            "models".to_string(),
+            serde_json::json!([{ "id": model_id }]),
+        );
+    }
+
+    Some((name, serde_json::Value::Object(entry)))
+}
+
 /// Get all providers as a JSON map keyed by provider name.
 ///
 /// Unions two on-disk sources, matching upstream `get_compatible_custom_providers`:
@@ -679,6 +734,10 @@ pub fn get_providers() -> Result<serde_json::Map<String, serde_json::Value>, App
         }
         denormalize_provider_models_for_read(&mut entry);
         map.insert(name, entry);
+    }
+
+    if let Some((name, entry)) = read_model_section_provider(&config) {
+        map.entry(name).or_insert(entry);
     }
 
     Ok(map)
@@ -1668,6 +1727,32 @@ providers:
             let shared = providers.get("shared").unwrap();
             assert_eq!(shared["base_url"], "https://writable.example.com");
             assert_eq!(shared[PROVIDER_SOURCE_FIELD], PROVIDER_SOURCE_CUSTOM_LIST);
+        });
+    }
+
+    #[test]
+    #[serial]
+    fn get_providers_reads_top_level_model_provider() {
+        with_test_home(|| {
+            let yaml = "\
+model:
+  base_url: https://api.deepseek.com
+  default: deepseek-v4-flash
+  provider: custom:deepseek
+providers: {}
+";
+            let config_path = get_hermes_config_path();
+            fs::create_dir_all(config_path.parent().unwrap()).unwrap();
+            fs::write(&config_path, yaml).unwrap();
+
+            let providers = get_providers().unwrap();
+            assert_eq!(providers.len(), 1);
+
+            let deepseek = providers.get("deepseek").unwrap();
+            assert_eq!(deepseek["base_url"], "https://api.deepseek.com");
+            assert_eq!(deepseek["provider_key"], "custom:deepseek");
+            assert_eq!(deepseek["model"], "deepseek-v4-flash");
+            assert_eq!(deepseek[PROVIDER_SOURCE_FIELD], PROVIDER_SOURCE_MODEL_SECTION);
         });
     }
 

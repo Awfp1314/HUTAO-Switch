@@ -1201,9 +1201,72 @@ impl ProviderService {
         state: &AppState,
         app_type: AppType,
     ) -> Result<IndexMap<String, Provider>, AppError> {
-        state.db.get_all_providers(app_type.as_str())
-    }
+        let mut providers = state.db.get_all_providers(app_type.as_str())?;
 
+        match app_type {
+            AppType::OpenCode => {
+                for (id, config) in crate::opencode_config::get_typed_providers()? {
+                    let settings_config = serde_json::to_value(&config)
+                        .map_err(|e| AppError::JsonSerialize { source: e })?;
+                    let display_name = config.name.clone().unwrap_or_else(|| id.clone());
+                    match providers.get_mut(&id) {
+                        Some(provider) => {
+                            provider.settings_config = settings_config;
+                            Self::set_provider_live_config_managed(provider, true);
+                        }
+                        None => {
+                            let mut provider =
+                                Provider::with_id(id.clone(), display_name, settings_config, None);
+                            Self::set_provider_live_config_managed(&mut provider, true);
+                            providers.insert(id, provider);
+                        }
+                    }
+                }
+            }
+            AppType::OpenClaw => {
+                for (id, config) in crate::openclaw_config::get_typed_providers()? {
+                    let settings_config = serde_json::to_value(&config)
+                        .map_err(|e| AppError::JsonSerialize { source: e })?;
+                    let display_name = config
+                        .models
+                        .first()
+                        .and_then(|m| m.name.clone())
+                        .unwrap_or_else(|| id.clone());
+                    match providers.get_mut(&id) {
+                        Some(provider) => {
+                            provider.settings_config = settings_config;
+                            Self::set_provider_live_config_managed(provider, true);
+                        }
+                        None => {
+                            let mut provider =
+                                Provider::with_id(id.clone(), display_name, settings_config, None);
+                            Self::set_provider_live_config_managed(&mut provider, true);
+                            providers.insert(id, provider);
+                        }
+                    }
+                }
+            }
+            AppType::Hermes => {
+                for (name, live_config) in crate::hermes_config::get_providers()? {
+                    match providers.get_mut(&name) {
+                        Some(provider) => {
+                            provider.settings_config = live_config;
+                            Self::set_provider_live_config_managed(provider, true);
+                        }
+                        None => {
+                            let mut provider =
+                                Provider::with_id(name.clone(), name.clone(), live_config, None);
+                            Self::set_provider_live_config_managed(&mut provider, true);
+                            providers.insert(name, provider);
+                        }
+                    }
+                }
+            }
+            _ => {}
+        }
+
+        Ok(providers)
+    }
     /// Get current provider ID
     ///
     /// 使用有效的当前供应商 ID（验证过存在性）。
@@ -1361,6 +1424,15 @@ impl ProviderService {
         // Additive mode apps (OpenCode, OpenClaw): only sync to live when the provider
         // already exists in live config. Editing a DB-only provider must not auto-add it.
         if app_type.is_additive_mode() {
+            if matches!(app_type, AppType::Hermes)
+                && crate::hermes_config::is_read_only_provider_config(&provider.settings_config)
+            {
+                return Err(AppError::Message(format!(
+                    "Hermes provider '{}' is read-only and must be edited in Hermes Web UI",
+                    provider.id
+                )));
+            }
+
             let omo_variant = if matches!(app_type, AppType::OpenCode) {
                 match provider.category.as_deref() {
                     Some("omo") => Some(&crate::services::omo::STANDARD),
@@ -1583,6 +1655,14 @@ impl ProviderService {
                 remove_openclaw_provider_from_live(id)?;
             }
             AppType::Hermes => {
+                if crate::hermes_config::get_provider(id)?
+                    .as_ref()
+                    .is_some_and(crate::hermes_config::is_read_only_provider_config)
+                {
+                    return Err(AppError::Message(format!(
+                        "Hermes provider '{id}' is read-only and must be edited in Hermes Web UI"
+                    )));
+                }
                 remove_hermes_provider_from_live(id)?;
             }
             _ => {

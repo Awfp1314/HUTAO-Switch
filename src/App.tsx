@@ -56,7 +56,9 @@ import {
   DRAG_REGION_ATTR,
   DRAG_REGION_STYLE,
 } from "@/lib/platform";
+import appIcon from "@/assets/icons/app-icon.png";
 import { AppSwitcher } from "@/components/AppSwitcher";
+import { HutaoThemeBackground } from "@/components/HutaoThemeBackground";
 import { ProviderList } from "@/components/providers/ProviderList";
 import { AddProviderDialog } from "@/components/providers/AddProviderDialog";
 import { EditProviderDialog } from "@/components/providers/EditProviderDialog";
@@ -81,6 +83,9 @@ import { FirstRunNoticeDialog } from "@/components/FirstRunNoticeDialog";
 import { AgentsPanel } from "@/components/agents/AgentsPanel";
 import { UniversalProviderPanel } from "@/components/universal";
 import { McpIcon } from "@/components/BrandIcons";
+import {
+  HERMES_PROVIDER_SOURCE_FIELD,
+} from "@/config/hermesProviderPresets";
 import { Button } from "@/components/ui/button";
 import { SessionManagerPage } from "@/components/sessions/SessionManagerPage";
 import {
@@ -117,7 +122,9 @@ interface SyncStatusUpdatedPayload {
 }
 
 const DEFAULT_DRAG_BAR_HEIGHT = isWindows() || isLinux() ? 0 : 28; // px
-const HEADER_HEIGHT = 64; // px
+const HEADER_HEIGHT = 52; // px
+const PROVIDERS_VERTICAL_OFFSET = 28; // px
+const PROVIDERS_APP_TITLEBAR_OFFSET = 0; // px
 
 const STORAGE_KEY = "hutao-switch-last-app";
 const VALID_APPS: AppId[] = [
@@ -184,9 +191,18 @@ function App() {
 
   const { data: settingsData } = useSettingsQuery();
   const useAppWindowControls =
-    isLinux() && (settingsData?.useAppWindowControls ?? false);
+    isWindows() || (isLinux() && (settingsData?.useAppWindowControls ?? false));
   const dragBarHeight = useAppWindowControls ? 32 : DEFAULT_DRAG_BAR_HEIGHT;
-  const contentTopOffset = dragBarHeight + HEADER_HEIGHT;
+  const providersVerticalOffset =
+    currentView === "providers"
+      ? useAppWindowControls
+        ? PROVIDERS_APP_TITLEBAR_OFFSET
+        : PROVIDERS_VERTICAL_OFFSET
+      : 0;
+  const contentTopOffset = Math.max(
+    dragBarHeight + HEADER_HEIGHT - providersVerticalOffset,
+    0,
+  );
   const visibleApps: VisibleApps = settingsData?.visibleApps ?? {
     claude: true,
     "claude-desktop": true,
@@ -706,6 +722,19 @@ function App() {
       activeApp === "openclaw" ||
       activeApp === "hermes"
     ) {
+      if (
+        activeApp === "hermes" &&
+        duplicatedProvider.settingsConfig &&
+        typeof duplicatedProvider.settingsConfig === "object"
+      ) {
+        const settingsConfig = duplicatedProvider.settingsConfig as Record<
+          string,
+          unknown
+        >;
+        delete settingsConfig[HERMES_PROVIDER_SOURCE_FIELD];
+        delete settingsConfig.provider_key;
+      }
+
       let liveProviderIds: string[] = [];
       try {
         liveProviderIds =
@@ -1030,15 +1059,29 @@ function App() {
 
   return (
     <div
-      className="flex flex-col h-screen overflow-hidden bg-background text-foreground selection:bg-primary/30 pb-4"
+      className="hutao-theme-shell flex flex-col h-screen overflow-hidden bg-background text-foreground selection:bg-primary/30 pb-4"
       style={{ overflowX: "hidden", paddingTop: contentTopOffset }}
     >
+      <HutaoThemeBackground />
       {(dragBarHeight > 0 || useAppWindowControls) && (
         <div
-          className="fixed top-0 left-0 right-0 z-[70] flex items-center justify-end px-2"
+          className="hutao-window-titlebar fixed top-0 left-0 right-0 z-[70] flex items-center justify-between px-3"
           data-tauri-drag-region
           style={{ WebkitAppRegion: "drag", height: dragBarHeight } as any}
         >
+          {useAppWindowControls && (
+            <div className="flex items-center gap-2 select-none">
+              <img
+                src={appIcon}
+                alt=""
+                className="h-4 w-4 rounded-[4px] object-cover shadow-[0_0_10px_hsl(var(--primary)/0.45)]"
+                draggable={false}
+              />
+              <span className="text-xs font-medium text-foreground/75">
+                HUTAO Switch
+              </span>
+            </div>
+          )}
           {useAppWindowControls && (
             <div
               className="flex items-center gap-1"
@@ -1109,13 +1152,17 @@ function App() {
       )}
 
       <header
-        className="fixed z-50 w-full transition-all duration-300 bg-background/80 backdrop-blur-md"
+        className="fixed z-50 w-full transition-all duration-300 bg-background/30 backdrop-blur-sm"
         {...DRAG_REGION_ATTR}
         style={
           {
             ...DRAG_REGION_STYLE,
             top: dragBarHeight,
             height: HEADER_HEIGHT,
+            transform:
+              providersVerticalOffset > 0
+                ? `translateY(-${providersVerticalOffset}px)`
+                : undefined,
           } as any
         }
       >
@@ -1246,7 +1293,7 @@ function App() {
               )}
             <div
               ref={toolbarRef}
-              className="flex flex-1 min-w-0 overflow-x-hidden items-center py-4 pr-2"
+              className="flex flex-1 min-w-0 overflow-x-hidden items-center py-2 pr-2"
             >
               <div
                 className="flex shrink-0 items-center gap-1.5 ml-auto"
@@ -1358,7 +1405,7 @@ function App() {
                       compact={isToolbarCompact}
                     />
 
-                    <div className="flex items-center gap-1 p-1 bg-muted rounded-xl">
+                    <div className="flex items-center gap-1 rounded-xl border border-border/35 bg-muted/45 p-1 backdrop-blur-sm">
                       <AnimatePresence mode="wait">
                         <motion.div
                           key={

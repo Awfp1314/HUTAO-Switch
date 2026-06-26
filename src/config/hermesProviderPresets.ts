@@ -13,6 +13,7 @@ import type { PresetTheme, TemplateValueConfig } from "./claudeProviderPresets";
 export const HERMES_PROVIDER_SOURCE_FIELD = "_cc_source";
 export const HERMES_PROVIDER_SOURCE_CUSTOM_LIST = "custom_providers";
 export const HERMES_PROVIDER_SOURCE_DICT = "providers_dict";
+export const HERMES_PROVIDER_SOURCE_MODEL_SECTION = "model_section";
 
 /**
  * True when the provider was sourced from Hermes' v12+ `providers:` dict —
@@ -25,7 +26,10 @@ export function isHermesReadOnlyProvider(settingsConfig: unknown): boolean {
   const marker = (settingsConfig as Record<string, unknown>)[
     HERMES_PROVIDER_SOURCE_FIELD
   ];
-  return marker === HERMES_PROVIDER_SOURCE_DICT;
+  return (
+    marker === HERMES_PROVIDER_SOURCE_DICT ||
+    marker === HERMES_PROVIDER_SOURCE_MODEL_SECTION
+  );
 }
 
 /**

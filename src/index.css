@@ -61,19 +61,19 @@
 }
 
 .glass {
-  background: hsl(32 47% 98% / 0.78);
+  background: hsl(32 47% 98% / 0.58);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   border: 1px solid hsl(19 24% 72% / 0.55);
 }
 
 .dark .glass {
-  background: hsl(18 24% 15% / 0.72);
+  background: hsl(18 24% 15% / 0.48);
   border: 1px solid hsl(35 48% 67% / 0.14);
 }
 
 .glass-card {
-  background: hsl(32 47% 98% / 0.86);
+  background: hsl(32 47% 98% / 0.64);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border: 1px solid hsl(19 24% 72% / 0.55);
@@ -82,8 +82,8 @@
 .dark .glass-card {
   background: linear-gradient(
     145deg,
-    hsl(18 24% 16% / 0.9) 0%,
-    hsl(16 26% 10% / 0.92) 100%
+    hsl(18 24% 16% / 0.58) 0%,
+    hsl(16 26% 10% / 0.62) 100%
   );
   border: 1px solid hsl(35 48% 67% / 0.12);
   box-shadow: 0 8px 32px 0 hsl(0 0% 0% / 0.42);
@@ -99,6 +99,23 @@
   border: 1px solid hsl(38 64% 62% / 0.38);
 }
 
+.hutao-window-titlebar {
+  background: hsl(24 24% 16% / 0.9);
+  border-bottom: 1px solid hsl(38 64% 62% / 0.12);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.dark .hutao-window-titlebar {
+  background: linear-gradient(
+    90deg,
+    hsl(18 25% 12% / 0.92) 0%,
+    hsl(24 24% 16% / 0.9) 48%,
+    hsl(356 42% 20% / 0.84) 100%
+  );
+  border-bottom-color: hsl(38 64% 62% / 0.16);
+}
+
 .glass-header {
   background: hsl(var(--background));
   backdrop-filter: none;
@@ -111,6 +128,79 @@
   background: hsl(var(--background));
   border: none;
   border-top: 2px solid hsl(var(--border));
+}
+
+.hutao-theme-shell {
+  position: relative;
+  isolation: isolate;
+}
+
+.hutao-theme-background {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  opacity: 0.36;
+}
+
+.hutao-theme-background-image {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+
+.hutao-theme-background::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background-image:
+    linear-gradient(
+      90deg,
+      hsl(var(--background) / 0.94) 0%,
+      hsl(var(--background) / 0.82) 44%,
+      hsl(var(--background) / 0.42) 100%
+    ),
+    linear-gradient(
+      180deg,
+      hsl(var(--background) / 0.84) 0%,
+      hsl(var(--background) / 0.32) 46%,
+      hsl(var(--background) / 0.86) 100%
+    );
+}
+
+.dark .hutao-theme-background {
+  opacity: 0.78;
+}
+
+.dark .hutao-theme-background::after {
+  background-image:
+    linear-gradient(
+      90deg,
+      hsl(var(--background) / 0.84) 0%,
+      hsl(var(--background) / 0.58) 42%,
+      hsl(var(--background) / 0.16) 100%
+    ),
+    linear-gradient(
+      180deg,
+      hsl(var(--background) / 0.58) 0%,
+      hsl(var(--background) / 0.1) 48%,
+      hsl(var(--background) / 0.72) 100%
+    );
+}
+
+.hutao-theme-shell > :not(.hutao-theme-background) {
+  z-index: 1;
+}
+
+.hutao-theme-shell
+  > :not(.hutao-theme-background):not(.hutao-window-titlebar):not(header) {
+  position: relative;
+  z-index: 1;
 }
 
 [data-tauri-drag-region] {

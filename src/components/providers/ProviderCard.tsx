@@ -119,6 +119,18 @@ const extractApiUrl = (provider: Provider, fallbackText: string) => {
       return envBase;
     }
 
+    const directBaseUrl =
+      (config as Record<string, any>)?.base_url ||
+      (config as Record<string, any>)?.baseUrl ||
+      (config as Record<string, any>)?.baseURL ||
+      (config as Record<string, any>)?.url ||
+      (config as Record<string, any>)?.options?.baseURL ||
+      (config as Record<string, any>)?.options?.baseUrl ||
+      (config as Record<string, any>)?.options?.base_url;
+    if (typeof directBaseUrl === "string" && directBaseUrl.trim()) {
+      return directBaseUrl;
+    }
+
     const baseUrl = (config as Record<string, any>)?.config;
 
     if (typeof baseUrl === "string" && baseUrl.includes("base_url")) {
@@ -294,8 +306,8 @@ export function ProviderCard({
   return (
     <div
       className={cn(
-        "relative overflow-hidden rounded-xl border border-border p-4 transition-all duration-300",
-        "bg-card text-card-foreground group",
+        "relative overflow-hidden rounded-xl border border-border/60 p-4 transition-all duration-300",
+        "bg-card/45 text-card-foreground backdrop-blur-[2px] group hover:bg-card/55",
         isAutoFailoverEnabled || isProxyTakeover
           ? "hover:border-emerald-500/50"
           : "hover:border-border-active",
@@ -335,7 +347,7 @@ export function ProviderCard({
             <GripVertical className="h-4 w-4" />
           </button>
 
-          <div className="h-8 w-8 flex-shrink-0 rounded-lg bg-muted flex items-center justify-center border border-border group-hover:scale-105 transition-transform duration-300">
+          <div className="h-8 w-8 flex-shrink-0 rounded-lg bg-muted/45 flex items-center justify-center border border-border/50 backdrop-blur-sm group-hover:scale-105 transition-transform duration-300">
             <ProviderIcon
               icon={provider.icon}
               name={provider.name}

@@ -62,7 +62,7 @@ use tauri_plugin_deep_link::DeepLinkExt;
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 
 use std::sync::Arc;
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
 use tauri::image::Image;
 use tauri::tray::{TrayIconBuilder, TrayIconEvent};
 use tauri::RunEvent;
@@ -216,6 +216,19 @@ fn macos_tray_icon() -> Option<Image<'static>> {
     }
 }
 
+#[cfg(any(target_os = "windows", target_os = "linux"))]
+fn hutao_window_icon() -> Option<Image<'static>> {
+    const ICON_BYTES: &[u8] = include_bytes!("../icons/icon.png");
+
+    match Image::from_bytes(ICON_BYTES) {
+        Ok(icon) => Some(icon),
+        Err(err) => {
+            log::warn!("Failed to load HUTAO window icon: {err}");
+            None
+        }
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     // 设置 panic hook，在应用崩溃时记录日志到 <app_config_dir>/crash.log（默认 ~/.hutao-switch/crash.log）
@@ -316,6 +329,17 @@ pub fn run() {
             panic_hook::init_app_config_dir(crate::config::get_app_config_dir());
             #[cfg(target_os = "windows")]
             set_windows_app_user_model_id(app.handle());
+
+            #[cfg(any(target_os = "windows", target_os = "linux"))]
+            {
+                if let (Some(window), Some(icon)) =
+                    (app.get_webview_window("main"), hutao_window_icon())
+                {
+                    if let Err(err) = window.set_icon(icon) {
+                        log::warn!("Failed to set HUTAO window icon: {err}");
+                    }
+                }
+            }
 
             // 注册 Updater 插件（桌面端）
             #[cfg(desktop)]

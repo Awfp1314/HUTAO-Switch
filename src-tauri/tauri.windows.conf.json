@@ -5,7 +5,8 @@
       {
         "label": "main",
         "title": "HUTAO Switch",
-        "titleBarStyle": "Visible",
+        "titleBarStyle": "Overlay",
+        "decorations": false,
         "visible": false,
         "minWidth": 900,
         "minHeight": 600

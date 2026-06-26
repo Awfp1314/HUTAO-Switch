@@ -67,7 +67,7 @@ export function AppSwitcher({
   });
 
   return (
-    <div className="inline-flex bg-muted rounded-xl p-1 gap-1">
+    <div className="inline-flex rounded-xl border border-border/35 bg-muted/45 p-1 gap-1 backdrop-blur-sm">
       {appsToShow.map((app) => {
         const badgeConfig = APP_BADGE_ICON[app];
         const BadgeIcon = badgeConfig?.icon;
@@ -80,8 +80,8 @@ export function AppSwitcher({
             className={cn(
               "group inline-flex items-center px-3 h-8 rounded-md text-sm font-medium transition-all duration-200",
               isActive
-                ? "bg-background text-foreground shadow-sm ring-1 ring-accent/40"
-                : "text-muted-foreground hover:text-foreground hover:bg-background/50",
+                ? "bg-background/55 text-foreground shadow-sm ring-1 ring-accent/40"
+                : "text-muted-foreground hover:text-foreground hover:bg-background/35",
             )}
           >
             <span className="relative inline-flex shrink-0">
@@ -95,8 +95,8 @@ export function AppSwitcher({
                   className={cn(
                     "absolute -bottom-0.5 -right-0.5 flex items-center justify-center rounded-[3px] border h-[11px] w-[11px]",
                     isActive
-                      ? "bg-background border-accent/60 text-foreground"
-                      : "bg-muted border-background text-muted-foreground group-hover:bg-background group-hover:text-foreground",
+                      ? "bg-background/60 border-accent/60 text-foreground"
+                      : "bg-muted/45 border-background/60 text-muted-foreground group-hover:bg-background/50 group-hover:text-foreground",
                   )}
                   aria-hidden="true"
                 >

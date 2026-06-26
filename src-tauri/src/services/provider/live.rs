@@ -872,6 +872,12 @@ pub(crate) fn write_live_snapshot(app_type: &AppType, provider: &Provider) -> Re
             }
         }
         AppType::Hermes => {
+            if crate::hermes_config::is_read_only_provider_config(&provider.settings_config) {
+                return Err(AppError::Message(format!(
+                    "Hermes provider '{}' is read-only and must be edited in Hermes Web UI",
+                    provider.id
+                )));
+            }
             crate::hermes_config::set_provider(&provider.id, provider.settings_config.clone())?;
             log::debug!("Hermes provider '{}' written to live config", provider.id);
         }
@@ -888,6 +894,12 @@ fn sync_all_providers_to_live(state: &AppState, app_type: &AppType) -> Result<()
     let mut synced_count = 0usize;
 
     for provider in providers.values() {
+        if matches!(app_type, AppType::Hermes)
+            && crate::hermes_config::is_read_only_provider_config(&provider.settings_config)
+        {
+            continue;
+        }
+
         if provider
             .meta
             .as_ref()
@@ -1568,6 +1580,15 @@ pub fn remove_hermes_provider_from_live(provider_id: &str) -> Result<(), AppErro
     if !hermes_config::get_hermes_dir().exists() {
         log::debug!("Hermes config directory doesn't exist, skipping removal of '{provider_id}'");
         return Ok(());
+    }
+
+    if hermes_config::get_provider(provider_id)?
+        .as_ref()
+        .is_some_and(hermes_config::is_read_only_provider_config)
+    {
+        return Err(AppError::Message(format!(
+            "Hermes provider '{provider_id}' is read-only and must be edited in Hermes Web UI"
+        )));
     }
 
     hermes_config::remove_provider(provider_id)?;
