@@ -20,6 +20,21 @@ If the user starts a new session in this repository without a clear task, do not
 
 If the user gives a clear task, skip this menu and execute the task directly. If the user says "同步上游", "吃上游更新", "合并技术更新", or similar wording, use the upstream sync system below. If the user says "胡桃定制", "改 HUTAO", or similar wording, preserve fork-specific behavior and avoid upstream branding by default.
 
+### Startup Branch Gate
+
+Before starting any new task in this repository, check the current branch. If the current branch is not `hutao` and looks like a short-lived task branch, such as `codex/feat-*`, `codex/fix-*`, `codex/remove-*`, `codex/refactor-*`, `codex/chore-*`, or `codex/sync-upstream-*`, do not silently continue work on it.
+
+Instead, tell the user which branch is active and ask whether the task on that branch has been resolved. If the user says it is resolved, close it out before starting the new task:
+
+1. Run `git status` and inspect whether the worktree is clean.
+2. If there are uncommitted changes, verify and commit them or ask the user what to do.
+3. Switch to `hutao`.
+4. Merge the completed task branch into `hutao`.
+5. Delete the old task branch after a successful merge.
+6. Start the new work from `hutao` on a fresh focused `codex/<task>` branch.
+
+If the user says the current branch task is not resolved, or asks to continue related work on the same branch, record that choice and keep working there. If the branch has conflicts, failed verification, uncommitted unrelated changes, or any uncertainty about whether it should be merged, stop and ask before switching, merging, or deleting.
+
 If the user selects option `1` ("定制 HUTAO 分支") without a concrete task, ask what they want to add, remove, fix, or refactor before inspecting broadly or editing files. After the user answers, classify the task and create the corresponding short-lived branch from `hutao`:
 
 - `codex/feat-<slug>` for new HUTAO features or behavior additions.
