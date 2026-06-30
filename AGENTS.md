@@ -30,6 +30,18 @@ If the user selects option `1` ("定制 HUTAO 分支") without a concrete task, 
 
 When a task branch is complete, verified, and accepted by the user, it should be merged back into `hutao` and the old task branch should be deleted before starting an unrelated new task. If the user asks for a new unrelated task while still on a completed task branch, first close out the current branch with this sequence: check status, ensure verification has passed, commit if needed, switch to `hutao`, merge the task branch, then delete it after a successful merge. If there are uncommitted changes, incomplete verification, merge conflicts, or uncertainty about whether the task is accepted, stop and ask before merging or deleting anything.
 
+### Task Boundary Checkpoint
+
+After a distinct user-requested bug fix, feature, removal, or refactor reaches a working state, the agent MUST checkpoint before accepting additional scope on the same branch. A checkpoint means:
+
+- state that the current requested item appears complete and list the verification that has passed or still needs to run;
+- if the next user request is a different bug, feature, behavior change, or fork-policy change, do not silently continue on the same task branch;
+- ask whether to close the current branch first, or recommend the default flow: commit current changes, switch to `hutao`, merge the task branch, delete the completed task branch, then create a new `codex/<task>` branch for the new request;
+- if the user explicitly says to keep batching related follow-up fixes into the current branch, record that choice in the response and continue on the same branch;
+- when in doubt about whether the new request is related enough for the same branch, treat it as a boundary and ask before editing.
+
+This checkpoint is required even within one conversation. Do not rely on the user to notice that a task branch has drifted from the original branch name or scope.
+
 ## Upstream Sync System
 
 Use `docs/FORK_DELTA.md` as the durable source of truth for how this fork absorbs upstream changes. The short version: `hutao` is the product branch, upstream is only a patch source, and HUTAO identity wins over upstream branding.
