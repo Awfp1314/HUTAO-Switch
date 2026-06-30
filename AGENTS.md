@@ -22,7 +22,7 @@ If the user gives a clear task, skip this menu and execute the task directly. If
 
 ### Startup Branch Gate
 
-Before starting any new task in this repository, check the current branch. If the current branch is not `hutao` and looks like a short-lived task branch, such as `codex/feat-*`, `codex/fix-*`, `codex/remove-*`, `codex/refactor-*`, `codex/chore-*`, or `codex/sync-upstream-*`, do not silently continue work on it.
+Before starting any new task in this repository, check the current branch, worktree status, and upstream tracking state. If the current branch is not `hutao` and looks like a short-lived task branch, such as `codex/feat-*`, `codex/fix-*`, `codex/remove-*`, `codex/refactor-*`, `codex/chore-*`, or `codex/sync-upstream-*`, do not silently continue work on it.
 
 Instead, tell the user which branch is active and ask whether the task on that branch has been resolved. If the user says it is resolved, close it out before starting the new task:
 
@@ -34,6 +34,14 @@ Instead, tell the user which branch is active and ask whether the task on that b
 6. Start the new work from `hutao` on a fresh focused `codex/<task>` branch.
 
 If the user says the current branch task is not resolved, or asks to continue related work on the same branch, record that choice and keep working there. If the branch has conflicts, failed verification, uncommitted unrelated changes, or any uncertainty about whether it should be merged, stop and ask before switching, merging, or deleting.
+
+Also handle these startup edge cases before editing:
+
+- If already on `hutao` but the worktree is dirty, ask whether those changes belong to the new task or are leftover work before creating a new branch.
+- If on an unknown branch name such as `feature/foo`, explain the active branch and ask whether to continue there, switch to `hutao`, or create a fresh `codex/<task>` branch.
+- If in detached HEAD, do not edit. Ask which branch to switch to or whether to create a branch.
+- If the current task branch is ahead of, behind, or diverged from its remote tracking branch, explain the state before committing, rebasing, merging, pushing, or deleting.
+- If a task branch has already been pushed but not merged into `hutao`, remind the user before starting unrelated work.
 
 If the user selects option `1` ("定制 HUTAO 分支") without a concrete task, ask what they want to add, remove, fix, or refactor before inspecting broadly or editing files. After the user answers, classify the task and create the corresponding short-lived branch from `hutao`:
 
@@ -56,6 +64,53 @@ After a distinct user-requested bug fix, feature, removal, or refactor reaches a
 - when in doubt about whether the new request is related enough for the same branch, treat it as a boundary and ask before editing.
 
 This checkpoint is required even within one conversation. Do not rely on the user to notice that a task branch has drifted from the original branch name or scope.
+
+### Closeout Gate
+
+When the user indicates a task is fixed, accepted, ready to commit, or ready to move on, do not treat pushing the task branch as the end of branch lifecycle. First summarize:
+
+- current branch and whether it is pushed;
+- commit status and any uncommitted files;
+- verification that passed, failed, was skipped, or is known to be unrelated;
+- whether `docs/FORK_DELTA.md` was required and updated.
+
+If the user confirms the task is resolved, recommend merging back to `hutao` and deleting the task branch. Before merging:
+
+1. Ensure the worktree is clean or ask what to do with remaining changes.
+2. Ensure required verification has passed, or clearly ask whether to proceed with known unrelated failures.
+3. Switch to `hutao`.
+4. Merge the task branch.
+5. Confirm `hutao` contains the task commits.
+6. Delete the local task branch after a successful merge.
+7. Ask before deleting the remote branch if it has been pushed or has an open PR.
+
+Do not merge or delete a branch with unresolved conflicts, failed relevant verification, uncommitted unrelated changes, or unclear user acceptance.
+
+### Dirty Worktree And User Changes
+
+Protect user work aggressively:
+
+- Do not use `git add -A` in a mixed worktree unless the user explicitly says the entire worktree belongs to the task.
+- Stage explicit files for the current task.
+- Do not stash, reset, checkout, clean, overwrite, or delete user changes just to switch branches or merge.
+- If generated files, logs, temp files, local config, or build artifacts appear, exclude them unless the user explicitly asks to track them.
+- If changes appear in files the agent did not intentionally touch, inspect before staging and ask if ownership is unclear.
+
+### Verification And Runtime Gate
+
+Verification must match the risk of the change and be reported precisely:
+
+- Do not call a task complete if relevant verification failed.
+- If only targeted tests were run, say that targeted tests passed and full tests were not run.
+- If full tests have known unrelated failures, list the failing suites or commands and say why they are considered unrelated.
+- If a check is skipped because of environment, time, locks, missing tools, or known baseline failures, say exactly which command was skipped and why.
+- If the Tauri dev app was started by the agent and blocks Rust tests, the agent may stop it for verification and should restart it afterward.
+- If the Tauri dev app might be a user-owned interactive session, ask before stopping it.
+- If switching branches or merging while a dev app is running could hot-reload different code, warn the user.
+
+### Remote Safety
+
+Before pushing, inspect tracking state. Do not force push unless the user explicitly requests it and understands the impact. If `git push` output is reported as an error by PowerShell, inspect the actual Git output before deciding whether the push failed. If the branch is behind or diverged, fetch and ask whether to rebase, merge, or stop.
 
 ## Upstream Sync System
 
