@@ -158,7 +158,7 @@ describe("ProviderList Component", () => {
     );
 
     const placeholders = container.querySelectorAll(
-      ".border-dashed.border-muted-foreground\\/40",
+      ".border-dashed.border-muted-foreground\\/35",
     );
     expect(placeholders).toHaveLength(3);
   });

@@ -2,7 +2,6 @@ import { Suspense, type ComponentType } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { providersApi } from "@/lib/api/providers";
 import {
   resetProviderState,
   setCurrentProviderId,
@@ -14,6 +13,36 @@ import { emitTauriEvent } from "../msw/tauriMocks";
 const toastSuccessMock = vi.fn();
 const toastErrorMock = vi.fn();
 
+const MockProviderList = ({
+  providers,
+  currentProviderId,
+  onSwitch,
+  onEdit,
+  onDuplicate,
+  onConfigureUsage,
+  onOpenWebsite,
+  onCreate,
+}: any) => (
+  <div>
+    <div data-testid="provider-list">{JSON.stringify(providers)}</div>
+    <div data-testid="current-provider">{currentProviderId}</div>
+    <button onClick={() => onSwitch(providers[currentProviderId])}>
+      switch
+    </button>
+    <button onClick={() => onEdit(providers[currentProviderId])}>edit</button>
+    <button onClick={() => onDuplicate(providers[currentProviderId])}>
+      duplicate
+    </button>
+    <button onClick={() => onConfigureUsage(providers[currentProviderId])}>
+      usage
+    </button>
+    <button onClick={() => onOpenWebsite("https://example.com")}>
+      open-website
+    </button>
+    <button onClick={() => onCreate?.()}>create</button>
+  </div>
+);
+
 vi.mock("sonner", () => ({
   toast: {
     success: (...args: unknown[]) => toastSuccessMock(...args),
@@ -22,35 +51,10 @@ vi.mock("sonner", () => ({
 }));
 
 vi.mock("@/components/providers/ProviderList", () => ({
-  ProviderList: ({
-    providers,
-    currentProviderId,
-    onSwitch,
-    onEdit,
-    onDuplicate,
-    onConfigureUsage,
-    onOpenWebsite,
-    onCreate,
-  }: any) => (
-    <div>
-      <div data-testid="provider-list">{JSON.stringify(providers)}</div>
-      <div data-testid="current-provider">{currentProviderId}</div>
-      <button onClick={() => onSwitch(providers[currentProviderId])}>
-        switch
-      </button>
-      <button onClick={() => onEdit(providers[currentProviderId])}>edit</button>
-      <button onClick={() => onDuplicate(providers[currentProviderId])}>
-        duplicate
-      </button>
-      <button onClick={() => onConfigureUsage(providers[currentProviderId])}>
-        usage
-      </button>
-      <button onClick={() => onOpenWebsite("https://example.com")}>
-        open-website
-      </button>
-      <button onClick={() => onCreate?.()}>create</button>
-    </div>
-  ),
+  ProviderList: MockProviderList,
+}));
+vi.mock("@/components/providers/ProviderList.tsx", () => ({
+  ProviderList: MockProviderList,
 }));
 
 vi.mock("@/components/providers/AddProviderDialog", () => ({
@@ -158,6 +162,13 @@ const renderApp = (AppComponent: ComponentType) => {
 
 describe("App integration with MSW", () => {
   beforeEach(() => {
+    vi.resetModules();
+    vi.doMock("@/components/providers/ProviderList", () => ({
+      ProviderList: MockProviderList,
+    }));
+    vi.doMock("@/components/providers/ProviderList.tsx", () => ({
+      ProviderList: MockProviderList,
+    }));
     resetProviderState();
     toastSuccessMock.mockReset();
     toastErrorMock.mockReset();
@@ -323,8 +334,11 @@ describe("App integration with MSW", () => {
     });
     setCurrentProviderId("openclaw", "deepseek");
 
+    const { providersApi: freshProvidersApi } = await import(
+      "@/lib/api/providers"
+    );
     const liveIdsSpy = vi
-      .spyOn(providersApi, "getOpenClawLiveProviderIds")
+      .spyOn(freshProvidersApi, "getOpenClawLiveProviderIds")
       .mockRejectedValueOnce(new Error("broken config"));
 
     const { default: App } = await import("@/App");
