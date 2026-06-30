@@ -104,6 +104,8 @@
     "noProviders": "还没有添加任何供应商",
     "noProvidersDescription": "如果你已有配置，请点击\"导入当前配置\"，所有数据将安全保存在 default 供应商中",
     "noProvidersDescriptionSnippet": "除 Key 和请求地址外的数据（如插件配置）会被保存到通用配置片段，用于在不同供应商之间共享",
+    "toolNotInstalled": "尚未安装 {{tool}}",
+    "toolNotInstalledDescription": "请先安装 {{tool}}，安装完成后再导入当前配置或添加供应商。",
     "importCurrent": "导入当前配置",
     "importFromClaude": "将 Claude Code 中已有的供应商导入",
     "importCurrentDescription": "将当前正在使用的配置导入为默认供应商",

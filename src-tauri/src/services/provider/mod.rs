@@ -904,6 +904,167 @@ base_url = "http://localhost:8080"
 
     #[test]
     #[serial]
+    fn import_opencode_providers_from_live_imports_api_credentials_when_live_provider_is_empty() {
+        with_test_home(|state, home| {
+            let auth_dir = home.join(".local").join("share").join("opencode");
+            fs::create_dir_all(&auth_dir).expect("create opencode data dir");
+            fs::write(
+                auth_dir.join("auth.json"),
+                r#"{
+                  "deepseek": { "type": "api", "key": "test-deepseek-key" },
+                  "google": {
+                    "type": "oauth",
+                    "refresh": "refresh-token",
+                    "access": "access-token",
+                    "expires": 4102444800000
+                  }
+                }"#,
+            )
+            .expect("seed opencode auth credentials");
+
+            let imported = import_opencode_providers_from_live(state)
+                .expect("import opencode credentials from live auth");
+
+            assert_eq!(imported, 1);
+            let saved = state
+                .db
+                .get_provider_by_id("deepseek", AppType::OpenCode.as_str())
+                .expect("query imported opencode credential")
+                .expect("api credential should be imported as a provider");
+            assert_eq!(saved.name, "DeepSeek");
+            assert_eq!(
+                saved.settings_config["options"]["apiKey"],
+                Value::String("test-deepseek-key".to_string())
+            );
+            let live_providers =
+                crate::opencode_config::get_providers().expect("read opencode providers");
+            assert_eq!(
+                live_providers["deepseek"]["options"]["apiKey"],
+                Value::String("test-deepseek-key".to_string()),
+                "api credentials imported from auth should be written as usable live providers"
+            );
+            assert_eq!(
+                ProviderService::current(state, AppType::OpenCode)
+                    .expect("query current opencode provider"),
+                "deepseek",
+                "the first imported usable OpenCode provider should become current"
+            );
+            assert!(
+                state
+                    .db
+                    .get_provider_by_id("google", AppType::OpenCode.as_str())
+                    .expect("query oauth credential")
+                    .is_none(),
+                "oauth credentials should not be imported as editable API-key providers"
+            );
+        });
+    }
+
+    #[test]
+    #[serial]
+    fn import_opencode_providers_from_live_prefers_existing_live_provider_over_auth_credential() {
+        with_test_home(|state, home| {
+            let live_provider = opencode_provider("deepseek");
+            crate::opencode_config::set_provider(
+                &live_provider.id,
+                live_provider.settings_config.clone(),
+            )
+            .expect("seed opencode live provider");
+
+            let auth_dir = home.join(".local").join("share").join("opencode");
+            fs::create_dir_all(&auth_dir).expect("create opencode data dir");
+            fs::write(
+                auth_dir.join("auth.json"),
+                r#"{
+                  "deepseek": { "type": "api", "key": "auth-deepseek-key" }
+                }"#,
+            )
+            .expect("seed opencode auth credentials");
+
+            let imported = import_opencode_providers_from_live(state)
+                .expect("import opencode live provider before auth credential");
+
+            assert_eq!(imported, 1);
+            let saved = state
+                .db
+                .get_provider_by_id("deepseek", AppType::OpenCode.as_str())
+                .expect("query imported opencode provider")
+                .expect("live provider should be imported");
+            assert_eq!(
+                saved.settings_config["options"]["apiKey"],
+                Value::String("test-key".to_string()),
+                "existing live provider config should win over auth credential with the same id"
+            );
+
+            let live_providers =
+                crate::opencode_config::get_providers().expect("read opencode providers");
+            assert_eq!(
+                live_providers["deepseek"]["options"]["apiKey"],
+                Value::String("test-key".to_string()),
+                "auth credential should not overwrite an existing live provider"
+            );
+        });
+    }
+
+    #[test]
+    #[serial]
+    fn import_opencode_providers_from_live_repairs_existing_auth_import_without_current() {
+        with_test_home(|state, home| {
+            let provider = opencode_provider("deepseek");
+            state
+                .db
+                .save_provider(AppType::OpenCode.as_str(), &provider)
+                .expect("seed existing db-only opencode provider");
+
+            let auth_dir = home.join(".local").join("share").join("opencode");
+            fs::create_dir_all(&auth_dir).expect("create opencode data dir");
+            fs::write(
+                auth_dir.join("auth.json"),
+                r#"{
+                  "deepseek": { "type": "api", "key": "auth-deepseek-key" }
+                }"#,
+            )
+            .expect("seed opencode auth credentials");
+
+            let imported = import_opencode_providers_from_live(state)
+                .expect("repair existing opencode auth import");
+
+            assert_eq!(imported, 1);
+            let live_providers =
+                crate::opencode_config::get_providers().expect("read opencode providers");
+            assert!(live_providers.contains_key("deepseek"));
+            assert_eq!(
+                ProviderService::current(state, AppType::OpenCode)
+                    .expect("query current opencode provider"),
+                "deepseek"
+            );
+        });
+    }
+
+    #[test]
+    #[serial]
+    fn switch_opencode_normal_provider_marks_it_current() {
+        with_test_home(|state, _| {
+            let first = opencode_provider("opencode-first");
+            let second = opencode_provider("opencode-second");
+            ProviderService::add(state, AppType::OpenCode, first.clone(), true)
+                .expect("add first opencode provider");
+            ProviderService::add(state, AppType::OpenCode, second.clone(), true)
+                .expect("add second opencode provider");
+
+            ProviderService::switch(state, AppType::OpenCode, &second.id)
+                .expect("switch opencode provider");
+
+            assert_eq!(
+                ProviderService::current(state, AppType::OpenCode)
+                    .expect("query current opencode provider"),
+                second.id
+            );
+        });
+    }
+
+    #[test]
+    #[serial]
     fn import_openclaw_providers_from_live_marks_provider_as_live_managed() {
         with_test_home(|state, _| {
             let mut provider = openclaw_provider("imported-openclaw");
@@ -1275,8 +1436,10 @@ impl ProviderService {
     ///
     /// 对于累加模式应用（OpenCode, OpenClaw），不存在"当前供应商"概念，直接返回空字符串。
     pub fn current(state: &AppState, app_type: AppType) -> Result<String, AppError> {
-        // Additive mode apps have no "current" provider concept
-        if app_type.is_additive_mode() {
+        // OpenClaw/Hermes do not use the generic current-provider field.
+        // OpenCode does: entries are additive in opencode.json, but HUTAO still
+        // tracks which provider is currently active for proxy/routing/UI state.
+        if app_type.is_additive_mode() && !matches!(app_type, AppType::OpenCode) {
             return Ok(String::new());
         }
         crate::settings::get_effective_current_provider(&state.db, &app_type)
@@ -1844,8 +2007,10 @@ impl ProviderService {
             }
         }
 
-        // Additive mode apps skip setting is_current (no such concept)
-        if !app_type.is_additive_mode() {
+        // OpenCode entries are additive in opencode.json but still have an active
+        // provider in HUTAO state. OpenClaw/Hermes keep their own active/default
+        // model fields outside the generic provider current field.
+        if !app_type.is_additive_mode() || matches!(app_type, AppType::OpenCode) {
             // Update local settings (device-level, takes priority)
             crate::settings::set_current_provider(&app_type, Some(id))?;
 

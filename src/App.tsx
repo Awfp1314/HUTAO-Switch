@@ -83,9 +83,7 @@ import { FirstRunNoticeDialog } from "@/components/FirstRunNoticeDialog";
 import { AgentsPanel } from "@/components/agents/AgentsPanel";
 import { UniversalProviderPanel } from "@/components/universal";
 import { McpIcon } from "@/components/BrandIcons";
-import {
-  HERMES_PROVIDER_SOURCE_FIELD,
-} from "@/config/hermesProviderPresets";
+import { HERMES_PROVIDER_SOURCE_FIELD } from "@/config/hermesProviderPresets";
 import { Button } from "@/components/ui/button";
 import { SessionManagerPage } from "@/components/sessions/SessionManagerPage";
 import {
@@ -1028,7 +1026,7 @@ function App() {
                       onSetAsDefault={
                         activeApp === "openclaw"
                           ? setAsDefaultModel
-                          : activeApp === "hermes"
+                          : activeApp === "opencode" || activeApp === "hermes"
                             ? switchProvider
                             : undefined
                       }

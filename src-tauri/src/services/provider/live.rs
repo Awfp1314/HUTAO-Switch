@@ -2,7 +2,7 @@
 //!
 //! Handles reading and writing live configuration files for Claude, Codex, and Gemini.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use serde_json::{json, Value};
 use toml_edit::{DocumentMut, Item, TableLike};
@@ -1403,14 +1403,15 @@ pub fn import_opencode_providers_from_live(state: &AppState) -> Result<usize, Ap
     use crate::opencode_config;
 
     let providers = opencode_config::get_typed_providers()?;
-    if providers.is_empty() {
-        return Ok(0);
-    }
+    let mut live_ids: HashSet<String> = providers.keys().cloned().collect();
 
     let mut imported = 0;
-    let existing_ids = state.db.get_provider_ids("opencode")?;
+    let mut existing_ids = state.db.get_provider_ids("opencode")?;
+    let mut first_usable_provider_id: Option<String> = None;
 
     for (id, config) in providers {
+        first_usable_provider_id.get_or_insert_with(|| id.clone());
+
         // Skip if already exists in database
         if existing_ids.contains(&id) {
             log::debug!("OpenCode provider '{id}' already exists in database, skipping");
@@ -1445,10 +1446,137 @@ pub fn import_opencode_providers_from_live(state: &AppState) -> Result<usize, Ap
         }
 
         imported += 1;
+        existing_ids.insert(id.clone());
         log::info!("Imported OpenCode provider '{id}' from live config");
     }
 
+    for (id, credential) in opencode_config::get_api_credentials()? {
+        let mut provider = build_opencode_provider_from_api_credential(&id, &credential.key);
+        provider.meta = Some(crate::provider::ProviderMeta {
+            live_config_managed: Some(true),
+            ..Default::default()
+        });
+
+        if existing_ids.contains(&id) {
+            first_usable_provider_id.get_or_insert_with(|| id.clone());
+            if !live_ids.contains(&id) {
+                let settings_config = state
+                    .db
+                    .get_provider_by_id(&id, "opencode")?
+                    .map(|provider| provider.settings_config)
+                    .unwrap_or_else(|| provider.settings_config.clone());
+                opencode_config::set_provider(&id, settings_config)?;
+                live_ids.insert(id.clone());
+                imported += 1;
+                log::info!("Restored OpenCode provider '{id}' to live config from auth import");
+            } else {
+                log::debug!("OpenCode API credential '{id}' already exists in database, skipping");
+            }
+            continue;
+        }
+
+        if let Err(e) = opencode_config::set_provider(&id, provider.settings_config.clone()) {
+            log::warn!("Failed to write OpenCode API credential '{id}' to live config: {e}");
+            continue;
+        }
+
+        if let Err(e) = state.db.save_provider("opencode", &provider) {
+            log::warn!("Failed to import OpenCode API credential '{id}': {e}");
+            continue;
+        }
+
+        first_usable_provider_id.get_or_insert_with(|| id.clone());
+        imported += 1;
+        existing_ids.insert(id.clone());
+        live_ids.insert(id.clone());
+        log::info!("Imported OpenCode API credential '{id}' from auth config");
+    }
+
+    if ensure_opencode_current_provider(state, first_usable_provider_id.as_deref())?
+        && imported == 0
+    {
+        imported += 1;
+    }
+
     Ok(imported)
+}
+
+fn ensure_opencode_current_provider(
+    state: &AppState,
+    fallback_id: Option<&str>,
+) -> Result<bool, AppError> {
+    if crate::settings::get_effective_current_provider(&state.db, &AppType::OpenCode)?.is_some() {
+        return Ok(false);
+    }
+
+    let Some(provider_id) = fallback_id else {
+        return Ok(false);
+    };
+
+    state
+        .db
+        .set_current_provider(AppType::OpenCode.as_str(), provider_id)?;
+    crate::settings::set_current_provider(&AppType::OpenCode, Some(provider_id))?;
+    Ok(true)
+}
+
+fn build_opencode_provider_from_api_credential(id: &str, api_key: &str) -> Provider {
+    let (name, base_url, npm, models, category): (&str, Option<&str>, &str, Value, &str) = match id
+    {
+        "deepseek" => (
+            "DeepSeek",
+            Some("https://api.deepseek.com/v1"),
+            "@ai-sdk/openai-compatible",
+            json!({
+                "deepseek-chat": { "name": "DeepSeek Chat" },
+                "deepseek-reasoner": { "name": "DeepSeek Reasoner" }
+            }),
+            "cn_official",
+        ),
+        "openrouter" => (
+            "OpenRouter",
+            Some("https://openrouter.ai/api/v1"),
+            "@ai-sdk/anthropic",
+            json!({
+                "anthropic/claude-sonnet-4.6": { "name": "Claude Sonnet 4.6" },
+                "anthropic/claude-opus-4.8": { "name": "Claude Opus 4.8" }
+            }),
+            "aggregator",
+        ),
+        "siliconflow-cn" => (
+            "SiliconFlow (China)",
+            Some("https://api.siliconflow.cn/v1"),
+            "@ai-sdk/openai-compatible",
+            json!({}),
+            "cn_official",
+        ),
+        "custom" => (
+            "custom",
+            None,
+            "@ai-sdk/openai-compatible",
+            json!({}),
+            "custom",
+        ),
+        _ => (id, None, "@ai-sdk/openai-compatible", json!({}), "custom"),
+    };
+
+    let mut options = serde_json::Map::new();
+    if let Some(base_url) = base_url {
+        options.insert("baseURL".to_string(), Value::String(base_url.to_string()));
+    }
+    options.insert("apiKey".to_string(), Value::String(api_key.to_string()));
+    options.insert("setCacheKey".to_string(), Value::Bool(true));
+
+    let settings_config = json!({
+        "npm": npm,
+        "name": name,
+        "options": Value::Object(options),
+        "models": models,
+    });
+
+    let mut provider = Provider::with_id(id.to_string(), name.to_string(), settings_config, None);
+    provider.category = Some(category.to_string());
+    provider
 }
 
 /// Import all providers from OpenClaw live config to database

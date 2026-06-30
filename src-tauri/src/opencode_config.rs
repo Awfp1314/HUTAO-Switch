@@ -64,6 +64,10 @@ pub fn get_opencode_db_path() -> PathBuf {
     get_opencode_data_dir().join("opencode.db")
 }
 
+pub fn get_opencode_auth_path() -> PathBuf {
+    get_opencode_data_dir().join("auth.json")
+}
+
 fn get_opencode_data_dir() -> PathBuf {
     // 尊重 XDG_DATA_HOME（按 XDG 规范，空字符串视为未设置）
     if let Ok(xdg_data) = std::env::var("XDG_DATA_HOME") {
@@ -159,6 +163,52 @@ pub fn get_typed_providers() -> Result<IndexMap<String, OpenCodeProviderConfig>,
             Err(e) => {
                 log::warn!("Failed to parse provider '{id}': {e}");
             }
+        }
+    }
+
+    Ok(result)
+}
+
+#[derive(Debug, Clone)]
+pub struct OpenCodeApiCredential {
+    pub key: String,
+}
+
+pub fn get_api_credentials() -> Result<IndexMap<String, OpenCodeApiCredential>, AppError> {
+    let path = get_opencode_auth_path();
+    if !path.exists() {
+        return Ok(IndexMap::new());
+    }
+
+    let content = std::fs::read_to_string(&path).map_err(|e| AppError::io(&path, e))?;
+    let value: Value = serde_json::from_str(&content).map_err(|e| {
+        AppError::Config(format!(
+            "Failed to parse OpenCode auth: {}: {e}",
+            path.display()
+        ))
+    })?;
+    let Some(entries) = value.as_object() else {
+        return Ok(IndexMap::new());
+    };
+
+    let mut result = IndexMap::new();
+    for (id, entry) in entries {
+        let is_api = entry
+            .get("type")
+            .and_then(Value::as_str)
+            .is_some_and(|value| value == "api");
+        let key = entry
+            .get("key")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .trim();
+        if is_api && !key.is_empty() {
+            result.insert(
+                id.clone(),
+                OpenCodeApiCredential {
+                    key: key.to_string(),
+                },
+            );
         }
     }
 

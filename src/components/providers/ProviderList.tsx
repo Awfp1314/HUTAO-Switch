@@ -20,6 +20,7 @@ import { toast } from "sonner";
 import type { Provider } from "@/types";
 import type { AppId } from "@/lib/api";
 import { providersApi } from "@/lib/api/providers";
+import { settingsApi } from "@/lib/api/settings";
 import { useDragSort } from "@/hooks/useDragSort";
 import {
   useOpenClawLiveProviderIds,
@@ -46,6 +47,24 @@ import { useCallback } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { isTextEditableTarget } from "@/utils/domUtils";
+
+const TOOL_BY_APP_ID: Partial<Record<AppId, string>> = {
+  claude: "claude",
+  codex: "codex",
+  gemini: "gemini",
+  opencode: "opencode",
+  openclaw: "openclaw",
+  hermes: "hermes",
+};
+
+const TOOL_DISPLAY_NAME_BY_APP_ID: Partial<Record<AppId, string>> = {
+  claude: "Claude Code",
+  codex: "Codex",
+  gemini: "Gemini CLI",
+  opencode: "OpenCode",
+  openclaw: "OpenClaw",
+  hermes: "Hermes",
+};
 
 interface ProviderListProps {
   providers: Record<string, Provider>;
@@ -345,6 +364,46 @@ export function ProviderList({
     return messages;
   }, [appId, claudeDesktopStatus, t]);
 
+  const toolName = TOOL_BY_APP_ID[appId];
+  const toolDisplayName = TOOL_DISPLAY_NAME_BY_APP_ID[appId] ?? toolName ?? "";
+  const shouldCheckToolInstall =
+    !isLoading && sortedProviders.length === 0 && toolName !== undefined;
+  const { data: emptyStateToolVersions } = useQuery({
+    queryKey: ["toolVersions", "provider-empty-state", toolName],
+    queryFn: () => settingsApi.getToolVersions(toolName ? [toolName] : []),
+    enabled: shouldCheckToolInstall,
+  });
+  const emptyStateToolVersion = emptyStateToolVersions?.find(
+    (tool) => tool.name === toolName,
+  );
+  const isEmptyStateToolMissing =
+    emptyStateToolVersion !== undefined &&
+    !emptyStateToolVersion.version &&
+    !emptyStateToolVersion.installed_but_broken;
+
+  const installToolMutation = useMutation({
+    mutationFn: async () => {
+      if (!toolName) return;
+      await settingsApi.runToolLifecycleAction([toolName], "install");
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["toolVersions", "provider-empty-state", toolName],
+      });
+      queryClient.invalidateQueries({ queryKey: ["providers", appId] });
+      toast.success(
+        t("settings.toolActionDone", {
+          count: 1,
+          action: t("settings.toolInstall"),
+        }),
+        { closeButton: true },
+      );
+    },
+    onError: (error: Error) => {
+      toast.error(error.message, { closeButton: true });
+    },
+  });
+
   if (isLoading) {
     return (
       <div className="space-y-3">
@@ -364,6 +423,16 @@ export function ProviderList({
         appId={appId}
         onCreate={onCreate}
         onImport={() => importMutation.mutate()}
+        installState={
+          toolName
+            ? {
+                isMissing: isEmptyStateToolMissing,
+                isInstalling: installToolMutation.isPending,
+                toolDisplayName,
+                onInstall: () => installToolMutation.mutate(),
+              }
+            : undefined
+        }
       />
     );
   }

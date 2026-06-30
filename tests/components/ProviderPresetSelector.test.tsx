@@ -398,6 +398,16 @@ describe("ProviderPresetSelector", () => {
     expect(fullWidthButtons.length).toBeGreaterThanOrEqual(5);
   });
 
+  it("未选中的金色 preset 按钮使用 accent 前景色保证文字可读", () => {
+    renderSelector();
+
+    const button = screen.getByRole("button", { name: "Beta Gateway" });
+
+    expect(button.className).toContain("bg-accent");
+    expect(button.className).toContain("text-accent-foreground");
+    expect(button.className).not.toContain("text-muted-foreground");
+  });
+
   it("preset.icon 存在时按钮内渲染图标元素(img/svg)", () => {
     const entriesWithIcon = [
       {

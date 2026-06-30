@@ -285,7 +285,7 @@ export function ProviderPresetSelector({
       return `${baseClass} bg-blue-500 text-white dark:bg-blue-600`;
     }
 
-    return `${baseClass} bg-accent text-muted-foreground hover:bg-accent/80`;
+    return `${baseClass} bg-accent text-accent-foreground hover:bg-accent/80`;
   };
 
   const getPresetButtonStyle = (isSelected: boolean, preset: AnyPreset) => {
@@ -384,7 +384,7 @@ export function ProviderPresetSelector({
           className={`inline-flex items-center justify-start gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors w-full ${
             selectedPresetId === "custom"
               ? "bg-blue-500 text-white dark:bg-blue-600"
-              : "bg-accent text-muted-foreground hover:bg-accent/80"
+              : "bg-accent text-accent-foreground hover:bg-accent/80"
           }`}
         >
           <span className="inline-block w-4 h-4 flex-shrink-0" aria-hidden />
@@ -445,7 +445,7 @@ export function ProviderPresetSelector({
               key={`universal-${preset.providerType}`}
               type="button"
               onClick={() => onUniversalPresetSelect(preset)}
-              className="inline-flex items-center justify-start gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors bg-accent text-muted-foreground hover:bg-accent/80 relative w-full"
+              className="inline-flex items-center justify-start gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors bg-accent text-accent-foreground hover:bg-accent/80 relative w-full"
               title={t("universalProvider.hint", {
                 defaultValue: "跨应用统一配置，自动同步到 Claude/Codex/Gemini",
               })}
@@ -466,7 +466,7 @@ export function ProviderPresetSelector({
             <button
               type="button"
               onClick={onManageUniversalProviders}
-              className="inline-flex items-center justify-start gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors bg-accent text-muted-foreground hover:bg-accent/80 w-full"
+              className="inline-flex items-center justify-start gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors bg-accent text-accent-foreground hover:bg-accent/80 w-full"
               title={t("universalProvider.manage", {
                 defaultValue: "管理统一供应商",
               })}

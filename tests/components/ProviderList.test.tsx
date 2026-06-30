@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { ReactElement } from "react";
@@ -8,6 +8,17 @@ import { ProviderList } from "@/components/providers/ProviderList";
 const useDragSortMock = vi.fn();
 const useSortableMock = vi.fn();
 const providerCardRenderSpy = vi.fn();
+const settingsApiGetToolVersionsMock = vi.fn();
+const settingsApiRunToolLifecycleActionMock = vi.fn();
+
+vi.mock("@/lib/api/settings", () => ({
+  settingsApi: {
+    getToolVersions: (...args: unknown[]) =>
+      settingsApiGetToolVersionsMock(...args),
+    runToolLifecycleAction: (...args: unknown[]) =>
+      settingsApiRunToolLifecycleActionMock(...args),
+  },
+}));
 
 vi.mock("@/hooks/useDragSort", () => ({
   useDragSort: (...args: unknown[]) => useDragSortMock(...args),
@@ -97,6 +108,11 @@ vi.mock("@/lib/query/failover", () => ({
   useReorderFailoverQueue: () => ({ mutate: vi.fn() }),
 }));
 
+vi.mock("@/lib/query/omo", () => ({
+  useCurrentOmoProviderId: () => ({ data: null }),
+  useCurrentOmoSlimProviderId: () => ({ data: null }),
+}));
+
 function createProvider(overrides: Partial<Provider> = {}): Provider {
   return {
     id: overrides.id ?? "provider-1",
@@ -124,6 +140,19 @@ beforeEach(() => {
   useDragSortMock.mockReset();
   useSortableMock.mockReset();
   providerCardRenderSpy.mockClear();
+  settingsApiGetToolVersionsMock.mockReset();
+  settingsApiRunToolLifecycleActionMock.mockReset();
+  settingsApiGetToolVersionsMock.mockResolvedValue([
+    {
+      name: "claude",
+      version: "1.0.0",
+      latest_version: null,
+      error: null,
+      installed_but_broken: false,
+      env_type: "windows",
+      wsl_distro: null,
+    },
+  ]);
 
   useSortableMock.mockImplementation(({ id }: { id: string }) => ({
     setNodeRef: vi.fn(),
@@ -158,7 +187,7 @@ describe("ProviderList Component", () => {
     );
 
     const placeholders = container.querySelectorAll(
-      ".border-dashed.border-muted-foreground\\/40",
+      ".border-dashed.border-muted-foreground\\/35",
     );
     expect(placeholders).toHaveLength(3);
   });
@@ -191,6 +220,51 @@ describe("ProviderList Component", () => {
     fireEvent.click(addButton);
 
     expect(handleCreate).toHaveBeenCalledTimes(1);
+  });
+
+  it("should show install action when the selected tool is not installed", async () => {
+    settingsApiGetToolVersionsMock.mockResolvedValueOnce([
+      {
+        name: "opencode",
+        version: null,
+        latest_version: null,
+        error: null,
+        installed_but_broken: false,
+        env_type: "windows",
+        wsl_distro: null,
+      },
+    ]);
+    settingsApiRunToolLifecycleActionMock.mockResolvedValueOnce(undefined);
+
+    renderWithQueryClient(
+      <ProviderList
+        providers={{}}
+        currentProviderId=""
+        appId="opencode"
+        onSwitch={vi.fn()}
+        onEdit={vi.fn()}
+        onDelete={vi.fn()}
+        onDuplicate={vi.fn()}
+        onOpenWebsite={vi.fn()}
+        onCreate={vi.fn()}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("provider.toolNotInstalled")).toBeInTheDocument();
+    });
+
+    expect(settingsApiGetToolVersionsMock).toHaveBeenCalledWith(["opencode"]);
+    fireEvent.click(
+      screen.getByRole("button", { name: "settings.toolInstall" }),
+    );
+
+    await waitFor(() => {
+      expect(settingsApiRunToolLifecycleActionMock).toHaveBeenCalledWith(
+        ["opencode"],
+        "install",
+      );
+    });
   });
 
   it("should render in order returned by useDragSort and pass through action callbacks", () => {
@@ -235,12 +309,12 @@ describe("ProviderList Component", () => {
     // Drag attributes from useSortable
     expect(
       providerCardRenderSpy.mock.calls[0][0].dragHandleProps?.attributes[
-      "data-dnd-id"
+        "data-dnd-id"
       ],
     ).toBe("b");
     expect(
       providerCardRenderSpy.mock.calls[1][0].dragHandleProps?.attributes[
-      "data-dnd-id"
+        "data-dnd-id"
       ],
     ).toBe("a");
 
