@@ -198,24 +198,20 @@ describe("SkillsPage - skills.sh install (regression)", () => {
     await user.type(input, "agent");
     await user.click(screen.getByRole("button", { name: "skills.search" }));
 
-    // Wait for both cards to render
     await waitFor(() => {
-      expect(screen.getByText("Agent Browser A")).toBeInTheDocument();
-      expect(screen.getByText("Agent Browser B")).toBeInTheDocument();
+      expect(screen.getByText("owner-a/repo-a")).toBeInTheDocument();
+      expect(screen.getByText("owner-b/repo-b")).toBeInTheDocument();
     });
 
-    // Click install on the SECOND card (Agent Browser B)
-    const secondCard = screen
-      .getByText("Agent Browser B")
-      .closest("div.glass-card");
-    expect(secondCard).not.toBeNull();
-    const installButton = secondCard!.querySelector(
-      "button:last-of-type",
-    ) as HTMLButtonElement;
-    expect(installButton).not.toBeNull();
-    await user.click(installButton);
+    await user.click(
+      screen.getAllByRole("button", { name: "skills.library.expand" })[1],
+    );
+    await user.click(
+      screen.getByRole("button", {
+        name: /Agent Browser B.*skills.install/s,
+      }),
+    );
 
-    // Verify the SECOND skill was passed to the install mutation, not the first
     await waitFor(() => {
       expect(installMutateAsyncMock).toHaveBeenCalledTimes(1);
     });
@@ -223,6 +219,46 @@ describe("SkillsPage - skills.sh install (regression)", () => {
     expect(callArgs.skill.repoOwner).toBe("owner-b");
     expect(callArgs.skill.repoName).toBe("repo-b");
     expect(callArgs.skill.name).toBe("Agent Browser B");
+  });
+
+  it("groups skills.sh results by repository", async () => {
+    setSearchResult("agent", 0, {
+      skills: [
+        makeSkillsShSkill({
+          key: "alpha:owner-a:repo-a",
+          name: "Alpha Skill",
+          directory: "alpha",
+        }),
+        makeSkillsShSkill({
+          key: "beta:owner-a:repo-a",
+          name: "Beta Skill",
+          directory: "beta",
+        }),
+      ],
+      totalCount: 2,
+      query: "agent",
+    });
+
+    render(<SkillsPage initialApp="claude" />);
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole("button", { name: /skills\.sh/i }));
+    await user.type(
+      screen.getByPlaceholderText("skills.skillssh.searchPlaceholder"),
+      "agent",
+    );
+    await user.click(screen.getByRole("button", { name: "skills.search" }));
+
+    await waitFor(() => {
+      expect(screen.getByText("owner-a/repo-a")).toBeInTheDocument();
+    });
+    expect(screen.queryByText("Alpha Skill")).not.toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", { name: "skills.library.expand" }),
+    );
+    expect(screen.getByText("Alpha Skill")).toBeInTheDocument();
+    expect(screen.getByText("Beta Skill")).toBeInTheDocument();
   });
 
   it("keeps skills.sh results when submitting the same query again", async () => {
@@ -255,12 +291,12 @@ describe("SkillsPage - skills.sh install (regression)", () => {
     await user.click(searchButton);
 
     await waitFor(() => {
-      expect(screen.getByText("figma-use")).toBeInTheDocument();
+      expect(screen.getByText("figma/mcp-server-guide")).toBeInTheDocument();
     });
 
     await user.click(searchButton);
 
-    expect(screen.getByText("figma-use")).toBeInTheDocument();
+    expect(screen.getByText("figma/mcp-server-guide")).toBeInTheDocument();
   });
 
   it("shows the skills.sh loading state while a new query is fetching", async () => {
@@ -294,7 +330,7 @@ describe("SkillsPage - skills.sh install (regression)", () => {
     await user.click(searchButton);
 
     await waitFor(() => {
-      expect(screen.getByText("figma-use")).toBeInTheDocument();
+      expect(screen.getByText("figma/mcp-server-guide")).toBeInTheDocument();
     });
 
     await user.clear(input);

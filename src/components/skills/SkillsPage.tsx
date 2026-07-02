@@ -25,7 +25,6 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { RepoManagerPanel } from "./RepoManagerPanel";
-import { SkillCard } from "./SkillCard";
 import { SkillLibraryGroupRow } from "./SkillLibraryGroupRow";
 import {
   createSkillLibraryGroups,
@@ -94,6 +93,7 @@ export const getSkillsPageHeaderActions = (source: SkillsPageSource) =>
 
 const SKILLSSH_PAGE_SIZE = 20;
 type DiscoverableSkillItem = DiscoverableSkill & { installed: boolean };
+type SkillsShDiscoveryItem = DiscoverableSkillItem & { installs?: number };
 
 const getDiscoverySkillActionLabel = (
   skillName: string,
@@ -328,6 +328,25 @@ export const SkillsPage = forwardRef<SkillsPageHandle, SkillsPageProps>(
       const key = `${skill.directory.toLowerCase()}:${skill.repoOwner.toLowerCase()}:${skill.repoName.toLowerCase()}`;
       return installedKeys.has(key);
     };
+
+    const skillsShItems: SkillsShDiscoveryItem[] = useMemo(
+      () =>
+        accumulatedResults.map((skill) => ({
+          ...toDiscoverableSkillFromSkillsSh(skill),
+          installed: isSkillsShInstalled(skill),
+          installs: skill.installs,
+        })),
+      [accumulatedResults, installedKeys],
+    );
+
+    const skillsShGroups = useMemo(
+      () =>
+        createSkillLibraryGroups(skillsShItems, {
+          source: "skillssh",
+          getInstalled: (skill) => skill.installed,
+        }),
+      [skillsShItems],
+    );
 
     const loading =
       searchSource === "repos"
@@ -782,20 +801,56 @@ export const SkillsPage = forwardRef<SkillsPageHandle, SkillsPageProps>(
                   </div>
                 ) : (
                   <>
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                      {accumulatedResults.map((skill) => {
-                        const installed = isSkillsShInstalled(skill);
+                    <div className="overflow-hidden rounded-xl border border-border-default">
+                      {skillsShGroups.map((group, index) => {
+                        const expanded = Boolean(expandedGroups[group.id]);
+                        const statusLabel =
+                          group.installedState === "all"
+                            ? t("skills.library.installedAll")
+                            : group.installedState === "partial"
+                              ? t("skills.library.installedPartial")
+                              : t("skills.library.installedNone");
+
                         return (
-                          <SkillCard
-                            key={skill.key}
-                            skill={{
-                              ...toDiscoverableSkillFromSkillsSh(skill),
-                              installed,
-                            }}
-                            installs={skill.installs}
-                            onInstall={handleInstall}
-                            onUninstall={handleUninstall}
-                          />
+                          <SkillLibraryGroupRow
+                            key={group.id}
+                            title={getDiscoveryGroupTitle(group, t)}
+                            subtitle={`${t("skills.repo.branch")}: ${group.repoBranch}`}
+                            countLabel={String(group.skillCount)}
+                            statusLabel={statusLabel}
+                            expanded={expanded}
+                            expandLabel={t("skills.library.expand")}
+                            collapseLabel={t("skills.library.collapse")}
+                            onExpandedChange={(nextExpanded) =>
+                              setExpandedGroups((current) => ({
+                                ...current,
+                                [group.id]: nextExpanded,
+                              }))
+                            }
+                            actions={
+                              group.installedState !== "all" ? (
+                                <Button
+                                  type="button"
+                                  variant="mcp"
+                                  size="sm"
+                                  onClick={() => handleInstallGroup(group)}
+                                >
+                                  {t("skills.library.installAll")}
+                                </Button>
+                              ) : null
+                            }
+                            isLast={index === skillsShGroups.length - 1}
+                          >
+                            {group.skills.map((skill) => (
+                              <DiscoverySkillListItem
+                                key={skill.key}
+                                skill={skill}
+                                installs={skill.installs}
+                                onInstall={handleInstall}
+                                onUninstall={handleUninstall}
+                              />
+                            ))}
+                          </SkillLibraryGroupRow>
                         );
                       })}
                     </div>
