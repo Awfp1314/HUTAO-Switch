@@ -37,6 +37,7 @@ import { AppToggleGroup } from "@/components/common/AppToggleGroup";
 import { ListItemRow } from "@/components/common/ListItemRow";
 import { SkillLibraryGroupRow } from "@/components/skills/SkillLibraryGroupRow";
 import {
+  type AppAggregateState,
   createSkillLibraryGroups,
   type SkillLibraryGroup,
 } from "@/components/skills/skillLibraryGroups";
@@ -67,6 +68,21 @@ function formatSkillBackupDate(unixSeconds: number): string {
   return Number.isNaN(date.getTime())
     ? String(unixSeconds)
     : date.toLocaleString();
+}
+
+function normalizeAggregateAppStates(
+  appStates: Partial<Record<AppId, AppAggregateState>> | undefined,
+): Partial<Record<AppId, boolean | "mixed" | undefined>> {
+  if (!appStates) {
+    return {};
+  }
+
+  return Object.fromEntries(
+    Object.entries(appStates).map(([appId, state]) => [
+      appId,
+      state === "enabled" ? true : state === "disabled" ? false : "mixed",
+    ]),
+  ) as Partial<Record<AppId, boolean | "mixed" | undefined>>;
 }
 
 const UnifiedSkillsPanel = React.forwardRef<
@@ -491,14 +507,14 @@ const UnifiedSkillsPanel = React.forwardRef<
                         [group.id]: nextExpanded,
                       }))
                     }
-                    actions={
-                      <AppToggleGroup
-                        apps={group.appStates || {}}
-                        onToggle={(app, enabled) =>
-                          handleToggleLibraryApp(group, app, enabled)
-                        }
-                        appIds={SKILLS_APP_IDS}
-                      />
+                      actions={
+                        <AppToggleGroup
+                          apps={normalizeAggregateAppStates(group.appStates)}
+                          onToggle={(app, enabled) =>
+                            handleToggleLibraryApp(group, app, enabled)
+                          }
+                          appIds={SKILLS_APP_IDS}
+                        />
                     }
                     isLast={index === installedGroups.length - 1}
                   >
