@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -29,13 +29,19 @@ export function RepoManagerPanel({
   const [branch, setBranch] = useState("");
   const [error, setError] = useState("");
 
-  const skillGroups = createSkillLibraryGroups(skills, {
-    source: "repository",
-  });
+  const skillCountsByRepoId = useMemo(() => {
+    const skillGroups = createSkillLibraryGroups(skills, {
+      source: "repository",
+    });
+
+    return new Map(
+      skillGroups.map((group) => [group.id, group.skillCount] as const),
+    );
+  }, [skills]);
 
   const getSkillCount = (repo: SkillRepo) => {
     const repoId = `repo:${repo.owner.toLowerCase()}/${repo.name.toLowerCase()}#${(repo.branch || "main").toLowerCase()}`;
-    return skillGroups.find((group) => group.id === repoId)?.skillCount ?? 0;
+    return skillCountsByRepoId.get(repoId) ?? 0;
   };
 
   const parseRepoUrl = (
@@ -150,7 +156,7 @@ export function RepoManagerPanel({
           <div className="space-y-3">
             {repos.map((repo) => (
               <div
-                key={`${repo.owner}/${repo.name}`}
+                key={`${repo.owner}/${repo.name}#${repo.branch || "main"}`}
                 className="flex items-center justify-between glass-card rounded-xl px-4 py-3"
               >
                 <div>
