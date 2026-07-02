@@ -835,6 +835,12 @@ const makeInstalledSkill = (
 });
 ```
 
+In the existing `beforeEach`, add:
+
+```ts
+installedSkillsMock = [];
+```
+
 Add these tests:
 
 ```ts
@@ -1143,6 +1149,8 @@ In `src/components/skills/SkillsPage.tsx`:
 2. Add imports:
 
 ```ts
+import { ExternalLink } from "lucide-react";
+import { settingsApi } from "@/lib/api";
 import { SkillLibraryGroupRow } from "./SkillLibraryGroupRow";
 import {
   createSkillLibraryGroups,
@@ -1169,7 +1177,7 @@ const filteredSkillGroups = useMemo(
 5. Add discovery install helpers:
 
 ```ts
-const installSkill = async (skill: DiscoverableSkill) => {
+const installSkill = async (skill: DiscoverableSkill): Promise<boolean> => {
   try {
     await installMutation.mutateAsync({
       skill,
@@ -1178,6 +1186,7 @@ const installSkill = async (skill: DiscoverableSkill) => {
     toast.success(t("skills.installSuccess", { name: skill.name }), {
       closeButton: true,
     });
+    return true;
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : String(error);
     const { title, description } = formatSkillError(
@@ -1190,6 +1199,7 @@ const installSkill = async (skill: DiscoverableSkill) => {
       duration: 10000,
     });
     console.error("Install skill failed:", error);
+    return false;
   }
 };
 
@@ -1199,8 +1209,10 @@ const handleInstallGroup = async <TSkill extends DiscoverableSkillItem>(
   let installedCount = 0;
   for (const skill of group.skills) {
     if (!skill.installed) {
-      await installSkill(skill);
-      installedCount += 1;
+      const installed = await installSkill(skill);
+      if (installed) {
+        installedCount += 1;
+      }
     }
   }
   if (installedCount > 1) {
@@ -1211,11 +1223,16 @@ const handleInstallGroup = async <TSkill extends DiscoverableSkillItem>(
 };
 ```
 
-6. Replace `handleInstall` body with lookup plus `installSkill(skill)`.
+6. Replace `handleInstall` body with lookup plus `await installSkill(skill)`.
 
 7. Add a child item component in `SkillsPage.tsx`:
 
 ```tsx
+const getDiscoverySkillActionLabel = (
+  skillName: string,
+  actionLabel: string,
+) => `${skillName} ${actionLabel}`;
+
 interface DiscoverySkillListItemProps {
   skill: DiscoverableSkillItem;
   installs?: number;
@@ -1245,6 +1262,15 @@ const DiscoverySkillListItem: React.FC<DiscoverySkillListItemProps> = ({
     await onUninstall(skill.directory);
   };
 
+  const handleOpenGithub = async () => {
+    if (!skill.readmeUrl) return;
+    try {
+      await settingsApi.openExternal(skill.readmeUrl);
+    } catch (error) {
+      console.error("Failed to open URL:", error);
+    }
+  };
+
   return (
     <div className="flex items-center gap-3 px-4 py-2.5 border-b border-border-default last:border-b-0">
       <div className="flex-1 min-w-0">
@@ -1264,16 +1290,41 @@ const DiscoverySkillListItem: React.FC<DiscoverySkillListItemProps> = ({
           </p>
         )}
       </div>
-      {skill.installed ? (
-        <Button variant="outline" size="sm" onClick={handleUninstallClick}>
-          {t("skills.installed")}
-        </Button>
-      ) : (
-        <Button variant="mcp" size="sm" onClick={handleInstallClick} disabled={loading}>
-          {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
-          {loading ? t("skills.installing") : t("skills.install")}
-        </Button>
-      )}
+      <div className="flex flex-shrink-0 items-center gap-2">
+        {skill.readmeUrl && (
+          <Button
+            variant="ghost"
+            size="icon"
+            type="button"
+            onClick={handleOpenGithub}
+            aria-label={getDiscoverySkillActionLabel(skill.name, t("skills.view"))}
+            title={t("skills.view")}
+          >
+            <ExternalLink className="h-4 w-4" />
+          </Button>
+        )}
+        {skill.installed ? (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleUninstallClick}
+            aria-label={getDiscoverySkillActionLabel(skill.name, t("skills.installed"))}
+          >
+            {t("skills.installed")}
+          </Button>
+        ) : (
+          <Button
+            variant="mcp"
+            size="sm"
+            onClick={handleInstallClick}
+            disabled={loading}
+            aria-label={getDiscoverySkillActionLabel(skill.name, t("skills.install"))}
+          >
+            {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+            {loading ? t("skills.installing") : t("skills.install")}
+          </Button>
+        )}
+      </div>
     </div>
   );
 };
