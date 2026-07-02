@@ -301,6 +301,48 @@ describe("SkillsPage - skills.sh install (regression)", () => {
     ).toBeVisible();
   });
 
+  it("groups configured repository skills and installs the selected child", async () => {
+    discoverableSkillsMock = [
+      makeDiscoverableSkill({
+        key: "alpha:owner-a:repo-a",
+        name: "Alpha Skill",
+        directory: "alpha",
+        repoOwner: "owner-a",
+        repoName: "repo-a",
+      }),
+      makeDiscoverableSkill({
+        key: "beta:owner-a:repo-a",
+        name: "Beta Skill",
+        directory: "beta",
+        repoOwner: "owner-a",
+        repoName: "repo-a",
+      }),
+    ];
+    skillReposMock = [makeSkillRepo()];
+
+    render(<SkillsPage initialApp="claude" />);
+    const user = userEvent.setup();
+
+    expect(screen.getAllByText("owner-a/repo-a").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Alpha Skill")).not.toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", { name: "skills.library.expand" }),
+    );
+    await user.click(
+      screen.getByRole("button", {
+        name: /Beta Skill.*skills.install/s,
+      }),
+    );
+
+    await waitFor(() => {
+      expect(installMutateAsyncMock).toHaveBeenCalledTimes(1);
+    });
+    expect(installMutateAsyncMock.mock.calls[0][0].skill.name).toBe(
+      "Beta Skill",
+    );
+  });
+
   it("can switch back to repository results after discoverable skills refresh", async () => {
     const onSourceChange = vi.fn();
     const user = userEvent.setup();
@@ -322,6 +364,13 @@ describe("SkillsPage - skills.sh install (regression)", () => {
 
     await user.click(
       screen.getByRole("button", { name: "skills.searchSource.repos" }),
+    );
+
+    expect(screen.getAllByText("owner-a/repo-a").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Repo Skill")).not.toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", { name: "skills.library.expand" }),
     );
 
     expect(screen.getByText("Repo Skill")).toBeInTheDocument();

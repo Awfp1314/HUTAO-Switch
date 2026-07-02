@@ -20,11 +20,18 @@ import {
   Search,
   Loader2,
   Settings,
+  ExternalLink,
   type LucideIcon,
 } from "lucide-react";
 import { toast } from "sonner";
-import { SkillCard } from "./SkillCard";
 import { RepoManagerPanel } from "./RepoManagerPanel";
+import { SkillCard } from "./SkillCard";
+import { SkillLibraryGroupRow } from "./SkillLibraryGroupRow";
+import {
+  createSkillLibraryGroups,
+  toDiscoverableSkillFromSkillsSh,
+  type SkillLibraryGroup,
+} from "./skillLibraryGroups";
 import {
   useDiscoverableSkills,
   useInstalledSkills,
@@ -34,6 +41,7 @@ import {
   useRemoveSkillRepo,
   useSearchSkillsSh,
 } from "@/hooks/useSkills";
+import { settingsApi } from "@/lib/api";
 import type { AppId } from "@/lib/api/types";
 import type {
   DiscoverableSkill,
@@ -85,6 +93,114 @@ export const getSkillsPageHeaderActions = (source: SkillsPageSource) =>
   );
 
 const SKILLSSH_PAGE_SIZE = 20;
+type DiscoverableSkillItem = DiscoverableSkill & { installed: boolean };
+
+const getDiscoverySkillActionLabel = (
+  skillName: string,
+  actionLabel: string,
+) => `${skillName} ${actionLabel}`;
+
+interface DiscoverySkillListItemProps {
+  skill: DiscoverableSkillItem;
+  installs?: number;
+  onInstall: (key: string) => Promise<void>;
+  onUninstall: (directory: string) => Promise<void>;
+}
+
+function DiscoverySkillListItem({
+  skill,
+  installs,
+  onInstall,
+  onUninstall,
+}: DiscoverySkillListItemProps) {
+  const { t } = useTranslation();
+  const [loading, setLoading] = useState(false);
+
+  const handleInstallClick = async () => {
+    setLoading(true);
+    try {
+      await onInstall(skill.key);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleUninstallClick = async () => {
+    await onUninstall(skill.directory);
+  };
+
+  const handleOpenGithub = async () => {
+    if (!skill.readmeUrl) return;
+    try {
+      await settingsApi.openExternal(skill.readmeUrl);
+    } catch (error) {
+      console.error("Failed to open URL:", error);
+    }
+  };
+
+  return (
+    <div className="flex items-center gap-3 px-4 py-2.5 border-b border-border-default last:border-b-0">
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-2">
+          <span className="font-medium text-sm text-foreground truncate">
+            {skill.name}
+          </span>
+          {typeof installs === "number" ? (
+            <span className="text-[11px] text-muted-foreground">
+              {t("skills.skillssh.installs", { count: installs })}
+            </span>
+          ) : null}
+        </div>
+        {skill.description ? (
+          <p
+            className="text-xs text-muted-foreground truncate"
+            title={skill.description}
+          >
+            {skill.description}
+          </p>
+        ) : null}
+      </div>
+      <div className="flex flex-shrink-0 items-center gap-2">
+        {skill.readmeUrl ? (
+          <Button
+            variant="ghost"
+            size="icon"
+            type="button"
+            onClick={handleOpenGithub}
+            aria-label={getDiscoverySkillActionLabel(skill.name, t("skills.view"))}
+            title={t("skills.view")}
+          >
+            <ExternalLink className="h-4 w-4" />
+          </Button>
+        ) : null}
+        {skill.installed ? (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleUninstallClick}
+            aria-label={getDiscoverySkillActionLabel(
+              skill.name,
+              t("skills.installed"),
+            )}
+          >
+            {t("skills.installed")}
+          </Button>
+        ) : (
+          <Button
+            variant="mcp"
+            size="sm"
+            onClick={handleInstallClick}
+            disabled={loading}
+            aria-label={getDiscoverySkillActionLabel(skill.name, t("skills.install"))}
+          >
+            {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+            {loading ? t("skills.installing") : t("skills.install")}
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
 
 /**
  * Skills 发现面板
@@ -99,6 +215,9 @@ export const SkillsPage = forwardRef<SkillsPageHandle, SkillsPageProps>(
     const [filterStatus, setFilterStatus] = useState<
       "all" | "installed" | "uninstalled"
     >("all");
+    const [expandedGroups, setExpandedGroups] = useState<
+      Record<string, boolean>
+    >({});
 
     // skills.sh 搜索状态
     const [searchSource, setSearchSource] = useState<SkillsPageSource>("repos");
@@ -169,7 +288,6 @@ export const SkillsPage = forwardRef<SkillsPageHandle, SkillsPageProps>(
       );
     }, [installedSkills]);
 
-    type DiscoverableSkillItem = DiscoverableSkill & { installed: boolean };
 
     // 从可发现技能中提取所有仓库选项
     const repoOptions = useMemo(() => {
@@ -219,37 +337,7 @@ export const SkillsPage = forwardRef<SkillsPageHandle, SkillsPageProps>(
       openRepoManager: () => setRepoManagerOpen(true),
     }));
 
-    // skills.sh 结果转为 DiscoverableSkill（复用现有安装流程）
-    const toDiscoverableSkill = (
-      s: SkillsShDiscoverableSkill,
-    ): DiscoverableSkill => ({
-      key: s.key,
-      name: s.name,
-      description: "",
-      directory: s.directory,
-      repoOwner: s.repoOwner,
-      repoName: s.repoName,
-      repoBranch: s.repoBranch,
-      readmeUrl: s.readmeUrl,
-    });
-
-    const handleInstall = async (key: string) => {
-      let skill: DiscoverableSkill | undefined;
-
-      if (searchSource === "skillssh") {
-        const found = accumulatedResults.find((s) => s.key === key);
-        if (found) {
-          skill = toDiscoverableSkill(found);
-        }
-      } else {
-        skill = discoverableSkills?.find((s) => s.key === key);
-      }
-
-      if (!skill) {
-        toast.error(t("skills.notFound"));
-        return;
-      }
-
+    const installSkill = async (skill: DiscoverableSkill): Promise<boolean> => {
       try {
         await installMutation.mutateAsync({
           skill,
@@ -258,6 +346,7 @@ export const SkillsPage = forwardRef<SkillsPageHandle, SkillsPageProps>(
         toast.success(t("skills.installSuccess", { name: skill.name }), {
           closeButton: true,
         });
+        return true;
       } catch (error) {
         const errorMessage =
           error instanceof Error ? error.message : String(error);
@@ -271,7 +360,47 @@ export const SkillsPage = forwardRef<SkillsPageHandle, SkillsPageProps>(
           duration: 10000,
         });
         console.error("Install skill failed:", error);
+        return false;
       }
+    };
+
+    const handleInstallGroup = async <TSkill extends DiscoverableSkillItem>(
+      group: SkillLibraryGroup<TSkill>,
+    ) => {
+      let installedCount = 0;
+      for (const skill of group.skills) {
+        if (!skill.installed) {
+          const installed = await installSkill(skill);
+          if (installed) {
+            installedCount += 1;
+          }
+        }
+      }
+      if (installedCount > 1) {
+        toast.success(t("skills.library.installSuccess", { count: installedCount }), {
+          closeButton: true,
+        });
+      }
+    };
+
+    const handleInstall = async (key: string) => {
+      let skill: DiscoverableSkill | undefined;
+
+      if (searchSource === "skillssh") {
+        const found = accumulatedResults.find((s) => s.key === key);
+        if (found) {
+          skill = toDiscoverableSkillFromSkillsSh(found);
+        }
+      } else {
+        skill = discoverableSkills?.find((s) => s.key === key);
+      }
+
+      if (!skill) {
+        toast.error(t("skills.notFound"));
+        return;
+      }
+
+      await installSkill(skill);
     };
 
     const handleUninstall = async (_directory: string) => {
@@ -349,6 +478,15 @@ export const SkillsPage = forwardRef<SkillsPageHandle, SkillsPageProps>(
         return name.includes(query) || repo.includes(query);
       });
     }, [skills, searchQuery, filterRepo, filterStatus]);
+
+    const filteredSkillGroups = useMemo(
+      () =>
+        createSkillLibraryGroups(filteredSkills, {
+          source: "repository",
+          getInstalled: (skill) => skill.installed,
+        }),
+      [filteredSkills],
+    );
 
     // 是否有更多 skills.sh 结果
     const hasMoreSkillsSh =
@@ -559,15 +697,57 @@ export const SkillsPage = forwardRef<SkillsPageHandle, SkillsPageProps>(
                   </p>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {filteredSkills.map((skill) => (
-                    <SkillCard
-                      key={skill.key}
-                      skill={skill}
-                      onInstall={handleInstall}
-                      onUninstall={handleUninstall}
-                    />
-                  ))}
+                <div className="overflow-hidden rounded-xl border border-border-default">
+                  {filteredSkillGroups.map((group, index) => {
+                    const expanded = Boolean(expandedGroups[group.id]);
+                    const statusLabel =
+                      group.installedState === "all"
+                        ? t("skills.library.installedAll")
+                        : group.installedState === "partial"
+                          ? t("skills.library.installedPartial")
+                          : t("skills.library.installedNone");
+
+                    return (
+                      <SkillLibraryGroupRow
+                        key={group.id}
+                        title={group.name}
+                        subtitle={`${t("skills.repo.branch")}: ${group.repoBranch}`}
+                        countLabel={String(group.skillCount)}
+                        statusLabel={statusLabel}
+                        expanded={expanded}
+                        expandLabel={t("skills.library.expand")}
+                        collapseLabel={t("skills.library.collapse")}
+                        onExpandedChange={(nextExpanded) =>
+                          setExpandedGroups((current) => ({
+                            ...current,
+                            [group.id]: nextExpanded,
+                          }))
+                        }
+                        actions={
+                          group.installedState !== "all" ? (
+                            <Button
+                              type="button"
+                              variant="mcp"
+                              size="sm"
+                              onClick={() => handleInstallGroup(group)}
+                            >
+                              {t("skills.library.installAll")}
+                            </Button>
+                          ) : null
+                        }
+                        isLast={index === filteredSkillGroups.length - 1}
+                      >
+                        {group.skills.map((skill) => (
+                          <DiscoverySkillListItem
+                            key={skill.key}
+                            skill={skill}
+                            onInstall={handleInstall}
+                            onUninstall={handleUninstall}
+                          />
+                        ))}
+                      </SkillLibraryGroupRow>
+                    );
+                  })}
                 </div>
               )
             ) : (
@@ -604,7 +784,7 @@ export const SkillsPage = forwardRef<SkillsPageHandle, SkillsPageProps>(
                           <SkillCard
                             key={skill.key}
                             skill={{
-                              ...toDiscoverableSkill(skill),
+                              ...toDiscoverableSkillFromSkillsSh(skill),
                               installed,
                             }}
                             installs={skill.installs}
