@@ -35,6 +35,11 @@ import { SKILLS_APP_IDS } from "@/config/appConfig";
 import { AppCountBar } from "@/components/common/AppCountBar";
 import { AppToggleGroup } from "@/components/common/AppToggleGroup";
 import { ListItemRow } from "@/components/common/ListItemRow";
+import { SkillLibraryGroupRow } from "@/components/skills/SkillLibraryGroupRow";
+import {
+  createSkillLibraryGroups,
+  type SkillLibraryGroup,
+} from "@/components/skills/skillLibraryGroups";
 import {
   Dialog,
   DialogContent,
@@ -79,6 +84,9 @@ const UnifiedSkillsPanel = React.forwardRef<
   } | null>(null);
   const [importDialogOpen, setImportDialogOpen] = useState(false);
   const [restoreDialogOpen, setRestoreDialogOpen] = useState(false);
+  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>(
+    {},
+  );
 
   const { data: skills, isLoading } = useInstalledSkills();
   const {
@@ -131,9 +139,41 @@ const UnifiedSkillsPanel = React.forwardRef<
     return counts;
   }, [skills]);
 
+  const installedGroups = useMemo(
+    () =>
+      createSkillLibraryGroups(skills || [], {
+        source: "repository",
+        getInstalled: () => true,
+        getApps: (skill) => skill.apps,
+        appIds: SKILLS_APP_IDS,
+        hasUpdate: (skill) => Boolean(updatesMap[skill.id]),
+      }),
+    [skills, updatesMap],
+  );
+
   const handleToggleApp = async (id: string, app: AppId, enabled: boolean) => {
     try {
       await toggleAppMutation.mutateAsync({ id, app, enabled });
+    } catch (error) {
+      toast.error(t("common.error"), { description: String(error) });
+    }
+  };
+
+  const handleToggleLibraryApp = async (
+    group: SkillLibraryGroup<InstalledSkill>,
+    app: AppId,
+    enabled: boolean,
+  ) => {
+    try {
+      for (const skill of group.skills) {
+        if (Boolean(skill.apps[app]) !== enabled) {
+          await toggleAppMutation.mutateAsync({
+            id: skill.id,
+            app,
+            enabled,
+          });
+        }
+      }
     } catch (error) {
       toast.error(t("common.error"), { description: String(error) });
     }
@@ -419,21 +459,67 @@ const UnifiedSkillsPanel = React.forwardRef<
         ) : (
           <TooltipProvider delayDuration={300}>
             <div className="rounded-xl border border-border-default overflow-hidden">
-              {skills.map((skill, index) => (
-                <InstalledSkillListItem
-                  key={skill.id}
-                  skill={skill}
-                  hasUpdate={!!updatesMap[skill.id]}
-                  isUpdating={
-                    updateSkillMutation.isPending &&
-                    updateSkillMutation.variables === skill.id
-                  }
-                  onToggleApp={handleToggleApp}
-                  onUninstall={() => handleUninstall(skill)}
-                  onUpdate={() => handleUpdateSkill(skill)}
-                  isLast={index === skills.length - 1}
-                />
-              ))}
+              {installedGroups.map((group, index) => {
+                const expanded = Boolean(expandedGroups[group.id]);
+                const subtitle =
+                  group.source === "local"
+                    ? t("skills.library.local")
+                    : `${t("skills.repo.branch")}: ${group.repoBranch}`;
+                const title =
+                  group.name || t(group.nameTranslationKey || "skills.local");
+
+                return (
+                  <SkillLibraryGroupRow
+                    key={group.id}
+                    title={title}
+                    subtitle={subtitle}
+                    countLabel={String(group.skillCount)}
+                    statusLabel={
+                      group.hasUpdate ? t("skills.updateAvailable") : undefined
+                    }
+                    statusClassName={
+                      group.hasUpdate
+                        ? "border-amber-500 text-amber-600 dark:text-amber-400"
+                        : undefined
+                    }
+                    expanded={expanded}
+                    expandLabel={t("skills.library.expand")}
+                    collapseLabel={t("skills.library.collapse")}
+                    onExpandedChange={(nextExpanded) =>
+                      setExpandedGroups((current) => ({
+                        ...current,
+                        [group.id]: nextExpanded,
+                      }))
+                    }
+                    actions={
+                      <AppToggleGroup
+                        apps={group.appStates || {}}
+                        onToggle={(app, enabled) =>
+                          handleToggleLibraryApp(group, app, enabled)
+                        }
+                        appIds={SKILLS_APP_IDS}
+                      />
+                    }
+                    isLast={index === installedGroups.length - 1}
+                  >
+                    {group.skills.map((skill, skillIndex) => (
+                      <InstalledSkillListItem
+                        key={skill.id}
+                        skill={skill}
+                        hasUpdate={!!updatesMap[skill.id]}
+                        isUpdating={
+                          updateSkillMutation.isPending &&
+                          updateSkillMutation.variables === skill.id
+                        }
+                        onToggleApp={handleToggleApp}
+                        onUninstall={() => handleUninstall(skill)}
+                        onUpdate={() => handleUpdateSkill(skill)}
+                        isLast={skillIndex === group.skills.length - 1}
+                      />
+                    ))}
+                  </SkillLibraryGroupRow>
+                );
+              })}
             </div>
           </TooltipProvider>
         )}

@@ -2203,6 +2203,15 @@
       "repo": "Filter by repo",
       "allRepos": "All repos"
     },
+    "library": {
+      "expand": "Expand skill library",
+      "collapse": "Collapse skill library",
+      "local": "Local skills",
+      "installAll": "Install all",
+      "installedAll": "Installed",
+      "installedPartial": "Partially installed",
+      "installedNone": "Not installed"
+    },
     "noResults": "No matching skills found",
     "noInstalled": "No skills installed",
     "noInstalledDescription": "Discover and install skills from repositories, or import existing skills",
