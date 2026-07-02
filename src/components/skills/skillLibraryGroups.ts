@@ -49,7 +49,7 @@ export interface CreateSkillLibraryGroupsOptions<
 
 const DEFAULT_BRANCH = "main";
 const LOCAL_GROUP_ID = "local:skills";
-const LOCAL_GROUP_NAME = "Local Skills";
+const LOCAL_GROUP_NAME = "skills.library.local";
 
 const normalize = (value: string) => value.trim().toLowerCase();
 
