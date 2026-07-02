@@ -10,6 +10,7 @@ import {
 } from "@/components/skills/SkillsPage";
 import type {
   DiscoverableSkill,
+  InstalledSkill,
   SkillRepo,
   SkillsShDiscoverableSkill,
   SkillsShSearchResult,
@@ -17,6 +18,7 @@ import type {
 
 const installMutateAsyncMock = vi.fn();
 let discoverableSkillsMock: DiscoverableSkill[] = [];
+let installedSkillsMock: InstalledSkill[] = [];
 let skillReposMock: SkillRepo[] = [];
 const refetchDiscoverableMock = vi.fn();
 
@@ -67,7 +69,7 @@ vi.mock("@/hooks/useSkills", () => ({
     refetch: refetchDiscoverableMock,
   }),
   useInstalledSkills: () => ({
-    data: [],
+    data: installedSkillsMock,
     isLoading: false,
   }),
   useInstallSkill: () => ({
@@ -126,11 +128,36 @@ const makeSkillRepo = (overrides: Partial<SkillRepo> = {}): SkillRepo => ({
   ...overrides,
 });
 
+const makeInstalledSkill = (
+  overrides: Partial<InstalledSkill> = {},
+): InstalledSkill => ({
+  id: "installed-alpha",
+  name: "Installed Skill",
+  description: "Installed skill",
+  directory: "installed-skill",
+  repoOwner: "owner-a",
+  repoName: "repo-a",
+  repoBranch: "main",
+  readmeUrl: "https://example.com/installed-skill",
+  apps: {
+    claude: true,
+    codex: false,
+    gemini: false,
+    opencode: false,
+    openclaw: false,
+    hermes: false,
+  },
+  installedAt: 1,
+  updatedAt: 1,
+  ...overrides,
+});
+
 describe("SkillsPage - skills.sh install (regression)", () => {
   beforeEach(() => {
     installMutateAsyncMock.mockReset();
     installMutateAsyncMock.mockResolvedValue({});
     discoverableSkillsMock = [];
+    installedSkillsMock = [];
     skillReposMock = [];
     refetchDiscoverableMock.mockReset();
     searchCache.clear();
@@ -341,6 +368,57 @@ describe("SkillsPage - skills.sh install (regression)", () => {
     expect(installMutateAsyncMock.mock.calls[0][0].skill.name).toBe(
       "Beta Skill",
     );
+  });
+
+  it("bulk install only installs uninstalled repository children", async () => {
+    discoverableSkillsMock = [
+      makeDiscoverableSkill({
+        key: "alpha:owner-a:repo-a",
+        name: "Alpha Skill",
+        directory: "alpha",
+        repoOwner: "owner-a",
+        repoName: "repo-a",
+      }),
+      makeDiscoverableSkill({
+        key: "beta:owner-a:repo-a",
+        name: "Beta Skill",
+        directory: "beta",
+        repoOwner: "owner-a",
+        repoName: "repo-a",
+      }),
+      makeDiscoverableSkill({
+        key: "gamma:owner-a:repo-a",
+        name: "Gamma Skill",
+        directory: "gamma",
+        repoOwner: "owner-a",
+        repoName: "repo-a",
+      }),
+    ];
+    installedSkillsMock = [
+      makeInstalledSkill({
+        id: "installed-beta",
+        name: "Beta Skill",
+        directory: "beta",
+        repoOwner: "owner-a",
+        repoName: "repo-a",
+      }),
+    ];
+    skillReposMock = [makeSkillRepo()];
+
+    render(<SkillsPage initialApp="claude" />);
+    const user = userEvent.setup();
+
+    await user.click(
+      screen.getByRole("button", { name: "skills.library.installAll" }),
+    );
+
+    await waitFor(() => {
+      expect(installMutateAsyncMock).toHaveBeenCalledTimes(2);
+    });
+
+    expect(
+      installMutateAsyncMock.mock.calls.map((call) => call[0].skill.name),
+    ).toEqual(["Alpha Skill", "Gamma Skill"]);
   });
 
   it("can switch back to repository results after discoverable skills refresh", async () => {

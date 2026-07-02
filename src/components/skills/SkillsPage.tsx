@@ -100,10 +100,15 @@ const getDiscoverySkillActionLabel = (
   actionLabel: string,
 ) => `${skillName} ${actionLabel}`;
 
+const getDiscoveryGroupTitle = (
+  group: SkillLibraryGroup<DiscoverableSkillItem>,
+  t: ReturnType<typeof useTranslation>["t"],
+) => group.name || t(group.nameTranslationKey || "skills.local");
+
 interface DiscoverySkillListItemProps {
   skill: DiscoverableSkillItem;
   installs?: number;
-  onInstall: (key: string) => Promise<void>;
+  onInstall: (key: string) => Promise<boolean>;
   onUninstall: (directory: string) => Promise<void>;
 }
 
@@ -364,26 +369,7 @@ export const SkillsPage = forwardRef<SkillsPageHandle, SkillsPageProps>(
       }
     };
 
-    const handleInstallGroup = async <TSkill extends DiscoverableSkillItem>(
-      group: SkillLibraryGroup<TSkill>,
-    ) => {
-      let installedCount = 0;
-      for (const skill of group.skills) {
-        if (!skill.installed) {
-          const installed = await installSkill(skill);
-          if (installed) {
-            installedCount += 1;
-          }
-        }
-      }
-      if (installedCount > 1) {
-        toast.success(t("skills.library.installSuccess", { count: installedCount }), {
-          closeButton: true,
-        });
-      }
-    };
-
-    const handleInstall = async (key: string) => {
+    const handleInstall = async (key: string): Promise<boolean> => {
       let skill: DiscoverableSkill | undefined;
 
       if (searchSource === "skillssh") {
@@ -397,10 +383,29 @@ export const SkillsPage = forwardRef<SkillsPageHandle, SkillsPageProps>(
 
       if (!skill) {
         toast.error(t("skills.notFound"));
-        return;
+        return false;
       }
 
-      await installSkill(skill);
+      return installSkill(skill);
+    };
+
+    const handleInstallGroup = async <TSkill extends DiscoverableSkillItem>(
+      group: SkillLibraryGroup<TSkill>,
+    ) => {
+      let installedCount = 0;
+      for (const skill of group.skills) {
+        if (!skill.installed) {
+          const installed = await handleInstall(skill.key);
+          if (installed) {
+            installedCount += 1;
+          }
+        }
+      }
+      if (installedCount > 1) {
+        toast.success(t("skills.library.installSuccess", { count: installedCount }), {
+          closeButton: true,
+        });
+      }
     };
 
     const handleUninstall = async (_directory: string) => {
@@ -710,7 +715,7 @@ export const SkillsPage = forwardRef<SkillsPageHandle, SkillsPageProps>(
                     return (
                       <SkillLibraryGroupRow
                         key={group.id}
-                        title={group.name}
+                        title={getDiscoveryGroupTitle(group, t)}
                         subtitle={`${t("skills.repo.branch")}: ${group.repoBranch}`}
                         countLabel={String(group.skillCount)}
                         statusLabel={statusLabel}
