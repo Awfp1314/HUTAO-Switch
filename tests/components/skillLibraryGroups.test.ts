@@ -80,7 +80,8 @@ describe("skillLibraryGroups", () => {
     expect(groups).toHaveLength(1);
     expect(groups[0]).toMatchObject({
       id: "local:skills",
-      name: "skills.library.local",
+      name: "",
+      nameTranslationKey: "skills.local",
       source: "local",
       skillCount: 1,
     });

@@ -26,6 +26,7 @@ export interface SkillLibrarySkillLike {
 export interface SkillLibraryGroup<TSkill extends SkillLibrarySkillLike> {
   id: string;
   name: string;
+  nameTranslationKey?: string;
   repoOwner?: string;
   repoName?: string;
   repoBranch: string;
@@ -49,7 +50,6 @@ export interface CreateSkillLibraryGroupsOptions<
 
 const DEFAULT_BRANCH = "main";
 const LOCAL_GROUP_ID = "local:skills";
-const LOCAL_GROUP_NAME = "skills.library.local";
 
 const normalize = (value: string) => value.trim().toLowerCase();
 
@@ -81,7 +81,7 @@ export function getSkillLibraryName(skill: SkillLibrarySkillLike): string {
     return `${skill.repoOwner}/${skill.repoName}`;
   }
 
-  return LOCAL_GROUP_NAME;
+  return "";
 }
 
 export function getSkillLibraryBranch(skill: SkillLibrarySkillLike): string {
@@ -123,6 +123,7 @@ export function createSkillLibraryGroups<TSkill extends SkillLibrarySkillLike>(
       ({
         id,
         name: getSkillLibraryName(skill),
+        nameTranslationKey: isLocal ? "skills.local" : undefined,
         repoOwner: skill.repoOwner,
         repoName: skill.repoName,
         repoBranch: getSkillLibraryBranch(skill),
