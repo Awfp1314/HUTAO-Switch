@@ -2251,6 +2251,16 @@
       "successSingle": "スキル {{name}} をインストールしました",
       "successMultiple": "{{count}} 件のスキルをインストールしました",
       "noSkillsFound": "ZIP ファイルにスキルが見つかりません（SKILL.md が必要です）"
+    },
+    "library": {
+      "expand": "スキルライブラリを展開",
+      "collapse": "スキルライブラリを折りたたむ",
+      "local": "ローカルスキル",
+      "installAll": "すべてインストール",
+      "installSuccess": "{{count}} 件のスキルをインストールしました",
+      "installedAll": "インストール済み",
+      "installedPartial": "一部インストール済み",
+      "installedNone": "未インストール"
     }
   },
   "deeplink": {

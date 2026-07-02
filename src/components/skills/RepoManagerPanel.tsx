@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Trash2, ExternalLink, Plus } from "lucide-react";
 import { settingsApi } from "@/lib/api";
 import { FullScreenPanel } from "@/components/common/FullScreenPanel";
+import { createSkillLibraryGroups } from "@/components/skills/skillLibraryGroups";
 import type { DiscoverableSkill, SkillRepo } from "@/lib/api/skills";
 
 interface RepoManagerPanelProps {
@@ -28,13 +29,20 @@ export function RepoManagerPanel({
   const [branch, setBranch] = useState("");
   const [error, setError] = useState("");
 
-  const getSkillCount = (repo: SkillRepo) =>
-    skills.filter(
-      (skill) =>
-        skill.repoOwner === repo.owner &&
-        skill.repoName === repo.name &&
-        (skill.repoBranch || "main") === (repo.branch || "main"),
-    ).length;
+  const skillCountsByRepoId = useMemo(() => {
+    const skillGroups = createSkillLibraryGroups(skills, {
+      source: "repository",
+    });
+
+    return new Map(
+      skillGroups.map((group) => [group.id, group.skillCount] as const),
+    );
+  }, [skills]);
+
+  const getSkillCount = (repo: SkillRepo) => {
+    const repoId = `repo:${repo.owner.toLowerCase()}/${repo.name.toLowerCase()}#${(repo.branch || "main").toLowerCase()}`;
+    return skillCountsByRepoId.get(repoId) ?? 0;
+  };
 
   const parseRepoUrl = (
     url: string,
@@ -148,7 +156,7 @@ export function RepoManagerPanel({
           <div className="space-y-3">
             {repos.map((repo) => (
               <div
-                key={`${repo.owner}/${repo.name}`}
+                key={`${repo.owner}/${repo.name}#${repo.branch || "main"}`}
                 className="flex items-center justify-between glass-card rounded-xl px-4 py-3"
               >
                 <div>
