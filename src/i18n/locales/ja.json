@@ -2257,6 +2257,7 @@
       "collapse": "スキルライブラリを折りたたむ",
       "local": "ローカルスキル",
       "installAll": "すべてインストール",
+      "installSuccess": "{{count}} 件のスキルをインストールしました",
       "installedAll": "インストール済み",
       "installedPartial": "一部インストール済み",
       "installedNone": "未インストール"

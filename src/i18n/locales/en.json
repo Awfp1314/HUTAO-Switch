@@ -2208,6 +2208,7 @@
       "collapse": "Collapse skill library",
       "local": "Local skills",
       "installAll": "Install all",
+      "installSuccess": "Installed {{count}} skills",
       "installedAll": "Installed",
       "installedPartial": "Partially installed",
       "installedNone": "Not installed"

@@ -2229,8 +2229,9 @@
       "collapse": "收起技能庫",
       "local": "本地技能",
       "installAll": "全部安裝",
-      "installedAll": "已全部安裝",
-      "installedPartial": "部分已安裝",
+      "installSuccess": "已安裝 {{count}} 個技能",
+      "installedAll": "已安裝",
+      "installedPartial": "部分安裝",
       "installedNone": "未安裝"
     }
   },

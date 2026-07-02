@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Trash2, ExternalLink, Plus } from "lucide-react";
 import { settingsApi } from "@/lib/api";
 import { FullScreenPanel } from "@/components/common/FullScreenPanel";
+import { createSkillLibraryGroups } from "@/components/skills/skillLibraryGroups";
 import type { DiscoverableSkill, SkillRepo } from "@/lib/api/skills";
 
 interface RepoManagerPanelProps {
@@ -28,13 +29,14 @@ export function RepoManagerPanel({
   const [branch, setBranch] = useState("");
   const [error, setError] = useState("");
 
-  const getSkillCount = (repo: SkillRepo) =>
-    skills.filter(
-      (skill) =>
-        skill.repoOwner === repo.owner &&
-        skill.repoName === repo.name &&
-        (skill.repoBranch || "main") === (repo.branch || "main"),
-    ).length;
+  const skillGroups = createSkillLibraryGroups(skills, {
+    source: "repository",
+  });
+
+  const getSkillCount = (repo: SkillRepo) => {
+    const repoId = `repo:${repo.owner.toLowerCase()}/${repo.name.toLowerCase()}#${(repo.branch || "main").toLowerCase()}`;
+    return skillGroups.find((group) => group.id === repoId)?.skillCount ?? 0;
+  };
 
   const parseRepoUrl = (
     url: string,
