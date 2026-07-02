@@ -48,7 +48,7 @@ https://example.com/register?aff=cc-switch
 
 ### 4. GitHub 链接中的原作者路径
 
-以下文件中的 `farion1231/cc-switch`（或已改为 `farion1231/hutao-switch`）GitHub 路径：
+以下文件中的 `farion1231/cc-switch`（或已改为 `Awfp1314/HUTAO-Switch`）GitHub 路径：
 
 | 文件 |
 |------|
