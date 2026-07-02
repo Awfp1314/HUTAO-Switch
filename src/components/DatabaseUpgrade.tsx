@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-const RELEASES_URL = "https://github.com/farion1231/hutao-switch/releases";
+const RELEASES_URL = "https://github.com/Awfp1314/HUTAO-Switch/releases";
 
 interface DatabaseUpgradeProps {
   payload: {

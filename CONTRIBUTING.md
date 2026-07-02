@@ -8,9 +8,9 @@ Thank you for your interest in contributing to HUTAO Switch! Please read our [Co
 
 There are many ways to contribute:
 
-- **Report bugs** — Found something broken? [Open a bug report](https://github.com/farion1231/hutao-switch/issues/new?template=bug_report.yml).
-- **Suggest features** — Have an idea? [Submit a feature request](https://github.com/farion1231/hutao-switch/issues/new?template=feature_request.yml).
-- **Improve docs** — Spot a typo or missing info? [Report a doc issue](https://github.com/farion1231/hutao-switch/issues/new?template=doc_issue.yml).
+- **Report bugs** — Found something broken? [Open a bug report](https://github.com/Awfp1314/HUTAO-Switch/issues/new?template=bug_report.yml).
+- **Suggest features** — Have an idea? [Submit a feature request](https://github.com/Awfp1314/HUTAO-Switch/issues/new?template=feature_request.yml).
+- **Improve docs** — Spot a typo or missing info? [Report a doc issue](https://github.com/Awfp1314/HUTAO-Switch/issues/new?template=doc_issue.yml).
 - **Contribute code** — Fix bugs or implement features via pull requests.
 - **Translate** — Help us improve translations for English, Chinese, and Japanese.
 
@@ -121,8 +121,8 @@ HUTAO Switch supports three languages. When modifying user-facing text:
 
 ## Questions?
 
-- [Open a question](https://github.com/farion1231/hutao-switch/issues/new?template=question.yml)
-- [GitHub Discussions](https://github.com/farion1231/hutao-switch/discussions)
+- [Open a question](https://github.com/Awfp1314/HUTAO-Switch/issues/new?template=question.yml)
+- [GitHub Discussions](https://github.com/Awfp1314/HUTAO-Switch/discussions)
 
 ---
 
@@ -136,9 +136,9 @@ HUTAO Switch supports three languages. When modifying user-facing text:
 
 你可以通过多种方式参与贡献：
 
-- **报告 Bug** — 发现问题？[提交 Bug 报告](https://github.com/farion1231/hutao-switch/issues/new?template=bug_report.yml)。
-- **建议功能** — 有想法？[提交功能请求](https://github.com/farion1231/hutao-switch/issues/new?template=feature_request.yml)。
-- **改进文档** — 发现错误或缺失？[报告文档问题](https://github.com/farion1231/hutao-switch/issues/new?template=doc_issue.yml)。
+- **报告 Bug** — 发现问题？[提交 Bug 报告](https://github.com/Awfp1314/HUTAO-Switch/issues/new?template=bug_report.yml)。
+- **建议功能** — 有想法？[提交功能请求](https://github.com/Awfp1314/HUTAO-Switch/issues/new?template=feature_request.yml)。
+- **改进文档** — 发现错误或缺失？[报告文档问题](https://github.com/Awfp1314/HUTAO-Switch/issues/new?template=doc_issue.yml)。
 - **贡献代码** — 通过 Pull Request 修复 Bug 或实现新功能。
 - **翻译** — 帮助改进英文、中文和日文的翻译。
 
@@ -249,5 +249,5 @@ HUTAO Switch 支持三种语言。修改用户可见文本时：
 
 ## 有疑问？
 
-- [提问](https://github.com/farion1231/hutao-switch/issues/new?template=question.yml)
-- [GitHub 讨论区](https://github.com/farion1231/hutao-switch/discussions)
+- [提问](https://github.com/Awfp1314/HUTAO-Switch/issues/new?template=question.yml)
+- [GitHub 讨论区](https://github.com/Awfp1314/HUTAO-Switch/discussions)

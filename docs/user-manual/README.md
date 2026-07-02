@@ -18,5 +18,5 @@
 
 ## Links
 
-- [GitHub Issues](https://github.com/farion1231/hutao-switch/issues)
-- [GitHub Repository](https://github.com/farion1231/hutao-switch)
+- [GitHub Issues](https://github.com/Awfp1314/HUTAO-Switch/issues)
+- [GitHub Repository](https://github.com/Awfp1314/HUTAO-Switch)

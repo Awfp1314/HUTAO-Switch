@@ -4,14 +4,14 @@
 
 ### Claude Code、Claude Desktop、Codex、Gemini CLI、OpenCode、OpenClaw 和 Hermes Agent 的全方位管理工具
 
-[![Version](https://img.shields.io/github/v/release/farion1231/hutao-switch?color=blue&label=version)](https://github.com/farion1231/hutao-switch/releases)
-[![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg)](https://github.com/farion1231/hutao-switch/releases)
+[![Version](https://img.shields.io/github/v/release/Awfp1314/HUTAO-Switch?color=blue&label=version)](https://github.com/Awfp1314/HUTAO-Switch/releases)
+[![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg)](https://github.com/Awfp1314/HUTAO-Switch/releases)
 [![Built with Tauri](https://img.shields.io/badge/built%20with-Tauri%202-orange.svg)](https://tauri.app/)
-[![Downloads](https://img.shields.io/github/downloads/farion1231/hutao-switch/total)](https://github.com/farion1231/hutao-switch/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/Awfp1314/HUTAO-Switch/total)](https://github.com/Awfp1314/HUTAO-Switch/releases/latest)
 
-<a href="https://trendshift.io/repositories/15372" target="_blank"><img src="https://trendshift.io/api/badge/repositories/15372" alt="farion1231%2FHUTAO-Switch | Trendshift" style="width: 250px; height: 55px;" width="250" height="55"/></a>
+<a href="https://trendshift.io/repositories/15372" target="_blank"><img src="https://trendshift.io/api/badge/repositories/15372" alt="Awfp1314%2FHUTAO-Switch | Trendshift" style="width: 250px; height: 55px;" width="250" height="55"/></a>
 
-### 🌐 官方仓库：**[GitHub](https://github.com/farion1231/hutao-switch)**
+### 🌐 官方仓库：**[GitHub](https://github.com/Awfp1314/HUTAO-Switch)**
 
 [English](README.md) | 中文 | [日本語](README_JA.md) | [Deutsch](README_DE.md) | [更新日志](CHANGELOG.md)
 
@@ -396,7 +396,7 @@ pnpm test:unit --coverage
 
 ## Star History
 
-[![Star History Chart](https://api.star-history.com/svg?repos=farion1231/hutao-switch&type=Date)](https://www.star-history.com/#farion1231/hutao-switch&Date)
+[![Star History Chart](https://api.star-history.com/svg?repos=Awfp1314/HUTAO-Switch&type=Date)](https://www.star-history.com/#Awfp1314/HUTAO-Switch&Date)
 
 ## License
 

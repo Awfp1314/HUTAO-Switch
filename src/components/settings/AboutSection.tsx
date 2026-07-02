@@ -430,13 +430,13 @@ export function AboutSection({ isPortable }: AboutSectionProps) {
 
       if (!displayVersion) {
         await settingsApi.openExternal(
-          "https://github.com/farion1231/hutao-switch/releases",
+          "https://github.com/Awfp1314/HUTAO-Switch/releases",
         );
         return;
       }
 
       await settingsApi.openExternal(
-        `https://github.com/farion1231/hutao-switch/releases/tag/${displayVersion}`,
+        `https://github.com/Awfp1314/HUTAO-Switch/releases/tag/${displayVersion}`,
       );
     } catch (error) {
       console.error("[AboutSection] Failed to open release notes", error);
@@ -868,7 +868,7 @@ export function AboutSection({ isPortable }: AboutSectionProps) {
               size="sm"
               onClick={() =>
                 settingsApi.openExternal(
-                  "https://github.com/farion1231/hutao-switch",
+                  "https://github.com/Awfp1314/HUTAO-Switch",
                 )
               }
               className="h-8 gap-1.5 text-xs"

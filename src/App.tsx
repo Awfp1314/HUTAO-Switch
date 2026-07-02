@@ -1216,7 +1216,7 @@ function App() {
               <div className="flex items-center gap-2">
                 <div className="relative inline-flex items-center">
                   <a
-                    href="https://github.com/farion1231/hutao-switch"
+                    href="https://github.com/Awfp1314/HUTAO-Switch"
                     target="_blank"
                     rel="noreferrer"
                     className={cn(

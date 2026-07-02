@@ -42,3 +42,14 @@ shown again with import and add actions.
 
 Upstream changes to provider empty states or tool install lifecycle UI should be
 reviewed so this distinction is preserved.
+
+## Repository Identity
+
+HUTAO's public repository is `https://github.com/Awfp1314/HUTAO-Switch`.
+
+User-facing repository links, release links, update metadata URLs, support links,
+security advisory links, package metadata, and about/header links should point to
+the HUTAO repository instead of upstream or legacy repository locations.
+
+During upstream sync, preserve this repository identity unless the user
+explicitly asks to point a specific compatibility note back to upstream.
