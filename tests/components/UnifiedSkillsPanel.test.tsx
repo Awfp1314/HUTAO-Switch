@@ -199,6 +199,65 @@ describe("UnifiedSkillsPanel", () => {
     expect(toggleSkillAppMock).toHaveBeenCalledTimes(1);
   });
 
+  it("continues toggling later child skills when the first repository toggle fails", async () => {
+    installedSkillsMock = [
+      makeInstalledSkill({
+        id: "skill-alpha",
+        directory: "alpha",
+        apps: {
+          claude: false,
+          codex: false,
+          gemini: false,
+          opencode: false,
+          openclaw: false,
+          hermes: false,
+        },
+      }),
+      makeInstalledSkill({
+        id: "skill-beta",
+        name: "Skill Beta",
+        directory: "beta",
+        apps: {
+          claude: false,
+          codex: false,
+          gemini: false,
+          opencode: false,
+          openclaw: false,
+          hermes: false,
+        },
+      }),
+    ];
+    toggleSkillAppMock
+      .mockRejectedValueOnce(new Error("first failed"))
+      .mockResolvedValueOnce(undefined);
+
+    render(
+      <UnifiedSkillsPanel
+        onOpenDiscovery={() => {}}
+        currentApp="claude"
+      />,
+    );
+
+    const disabledToggle = screen.getByRole("button", { name: "Claude" });
+    expect(disabledToggle).toHaveAttribute("aria-pressed", "false");
+
+    await userEvent.click(disabledToggle);
+
+    await waitFor(() => {
+      expect(toggleSkillAppMock).toHaveBeenCalledTimes(2);
+    });
+    expect(toggleSkillAppMock).toHaveBeenNthCalledWith(1, {
+      id: "skill-alpha",
+      app: "claude",
+      enabled: true,
+    });
+    expect(toggleSkillAppMock).toHaveBeenNthCalledWith(2, {
+      id: "skill-beta",
+      app: "claude",
+      enabled: true,
+    });
+  });
+
   it("shows an enabled repository app toggle and turns every child off", async () => {
     installedSkillsMock = [
       makeInstalledSkill({

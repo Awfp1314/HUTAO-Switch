@@ -180,18 +180,24 @@ const UnifiedSkillsPanel = React.forwardRef<
     app: AppId,
     enabled: boolean,
   ) => {
-    try {
-      for (const skill of group.skills) {
-        if (Boolean(skill.apps[app]) !== enabled) {
+    let firstError: unknown;
+
+    for (const skill of group.skills) {
+      if (Boolean(skill.apps[app]) !== enabled) {
+        try {
           await toggleAppMutation.mutateAsync({
             id: skill.id,
             app,
             enabled,
           });
+        } catch (error) {
+          firstError ??= error;
         }
       }
-    } catch (error) {
-      toast.error(t("common.error"), { description: String(error) });
+    }
+
+    if (firstError) {
+      toast.error(t("common.error"), { description: String(firstError) });
     }
   };
 

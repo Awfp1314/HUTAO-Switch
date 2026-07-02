@@ -350,6 +350,55 @@ describe("SkillsPage - skills.sh install (regression)", () => {
     });
   });
 
+  it("installs skills.sh search results from the automatic skills.sh view when no repos are configured", async () => {
+    const skill = makeSkillsShSkill({
+      key: "alpha:owner-a:repo-a",
+      name: "Alpha Skill",
+      directory: "alpha",
+      repoOwner: "owner-a",
+      repoName: "repo-a",
+      repoBranch: "main",
+    });
+    setSearchResult("agent", 0, {
+      skills: [skill],
+      totalCount: 1,
+      query: "agent",
+    });
+
+    render(<SkillsPage initialApp="claude" />);
+    const user = userEvent.setup();
+
+    const input = screen.getByPlaceholderText(
+      "skills.skillssh.searchPlaceholder",
+    );
+    await user.type(input, "agent");
+    await user.click(screen.getByRole("button", { name: "skills.search" }));
+
+    await waitFor(() => {
+      expect(screen.getByText("owner-a/repo-a")).toBeInTheDocument();
+    });
+
+    await user.click(
+      screen.getByRole("button", { name: "skills.library.expand" }),
+    );
+    await user.click(
+      screen.getByRole("button", {
+        name: /Alpha Skill.*skills.install/s,
+      }),
+    );
+
+    await waitFor(() => {
+      expect(installMutateAsyncMock).toHaveBeenCalledTimes(1);
+    });
+    expect(installMutateAsyncMock.mock.calls[0][0].skill).toMatchObject({
+      name: "Alpha Skill",
+      directory: "alpha",
+      repoOwner: "owner-a",
+      repoName: "repo-a",
+      repoBranch: "main",
+    });
+  });
+
   it("keeps the repository source when configured repositories return no discoverable skills", async () => {
     skillReposMock = [makeSkillRepo()];
     const onSourceChange = vi.fn();
@@ -404,6 +453,56 @@ describe("SkillsPage - skills.sh install (regression)", () => {
     expect(installMutateAsyncMock.mock.calls[0][0].skill.name).toBe(
       "Beta Skill",
     );
+  });
+
+  it("installs the selected branch-specific repository child from the expanded group", async () => {
+    discoverableSkillsMock = [
+      makeDiscoverableSkill({
+        key: "alpha:owner-a:repo-a",
+        name: "Alpha Skill Main",
+        directory: "alpha",
+        repoOwner: "owner-a",
+        repoName: "repo-a",
+        repoBranch: "main",
+      }),
+      makeDiscoverableSkill({
+        key: "alpha:owner-a:repo-a",
+        name: "Alpha Skill Dev",
+        directory: "alpha",
+        repoOwner: "owner-a",
+        repoName: "repo-a",
+        repoBranch: "dev",
+      }),
+    ];
+    skillReposMock = [
+      makeSkillRepo(),
+      makeSkillRepo({ branch: "dev" }),
+    ];
+
+    render(<SkillsPage initialApp="claude" />);
+    const user = userEvent.setup();
+
+    expect(screen.getAllByText("owner-a/repo-a").length).toBeGreaterThan(0);
+
+    await user.click(
+      screen.getAllByRole("button", { name: "skills.library.expand" })[1],
+    );
+    await user.click(
+      screen.getByRole("button", {
+        name: /Alpha Skill Dev.*skills.install/s,
+      }),
+    );
+
+    await waitFor(() => {
+      expect(installMutateAsyncMock).toHaveBeenCalledTimes(1);
+    });
+    expect(installMutateAsyncMock.mock.calls[0][0].skill).toMatchObject({
+      name: "Alpha Skill Dev",
+      directory: "alpha",
+      repoOwner: "owner-a",
+      repoName: "repo-a",
+      repoBranch: "dev",
+    });
   });
 
   it("bulk install only installs uninstalled repository children", async () => {

@@ -108,7 +108,7 @@ const getDiscoveryGroupTitle = (
 interface DiscoverySkillListItemProps {
   skill: DiscoverableSkillItem;
   installs?: number;
-  onInstall: (key: string) => Promise<boolean>;
+  onInstall: (skill: DiscoverableSkillItem) => Promise<boolean>;
   onUninstall: (directory: string) => Promise<void>;
 }
 
@@ -124,7 +124,7 @@ function DiscoverySkillListItem({
   const handleInstallClick = async () => {
     setLoading(true);
     try {
-      await onInstall(skill.key);
+      await onInstall(skill);
     } finally {
       setLoading(false);
     }
@@ -388,23 +388,9 @@ export const SkillsPage = forwardRef<SkillsPageHandle, SkillsPageProps>(
       }
     };
 
-    const handleInstall = async (key: string): Promise<boolean> => {
-      let skill: DiscoverableSkill | undefined;
-
-      if (searchSource === "skillssh") {
-        const found = accumulatedResults.find((s) => s.key === key);
-        if (found) {
-          skill = toDiscoverableSkillFromSkillsSh(found);
-        }
-      } else {
-        skill = discoverableSkills?.find((s) => s.key === key);
-      }
-
-      if (!skill) {
-        toast.error(t("skills.notFound"));
-        return false;
-      }
-
+    const handleInstall = async (
+      skill: DiscoverableSkillItem,
+    ): Promise<boolean> => {
       return installSkill(skill);
     };
 
@@ -414,7 +400,7 @@ export const SkillsPage = forwardRef<SkillsPageHandle, SkillsPageProps>(
       let installedCount = 0;
       for (const skill of group.skills) {
         if (!skill.installed) {
-          const installed = await handleInstall(skill.key);
+          const installed = await handleInstall(skill);
           if (installed) {
             installedCount += 1;
           }
