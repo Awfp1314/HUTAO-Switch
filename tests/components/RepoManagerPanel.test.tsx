@@ -53,6 +53,9 @@ const makeSkill = (
   ...overrides,
 });
 
+const getRepoRow = (label: HTMLElement): HTMLElement | null =>
+  label.closest("div.flex.items-center.justify-between") as HTMLElement | null;
+
 describe("RepoManagerPanel", () => {
   beforeEach(() => {
     openExternalMock.mockReset();
@@ -93,13 +96,13 @@ describe("RepoManagerPanel", () => {
     expect(repoRows).toHaveLength(2);
 
     const mainRow = repoRows
-      .map((label) => label.closest("div.flex.items-center.justify-between"))
+      .map(getRepoRow)
       .find((row) => row && within(row).queryByText("skills.repo.branch: main"));
     expect(mainRow).not.toBeNull();
     expect(within(mainRow as HTMLElement).getByText("skills:1")).toBeInTheDocument();
 
     const devRow = repoRows
-      .map((label) => label.closest("div.flex.items-center.justify-between"))
+      .map(getRepoRow)
       .find((row) => row && within(row).queryByText("skills.repo.branch: dev"));
     expect(devRow).not.toBeNull();
     expect(within(devRow as HTMLElement).getByText("skills:2")).toBeInTheDocument();
